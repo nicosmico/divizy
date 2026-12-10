@@ -10,14 +10,14 @@ Divizy es un MVP para dividir gastos de un grupo, solo en CLP y guardado en el n
 
 ## Fases
 
-| Fase | Objetivo                                                                                                         | Estado     |
-| ---- | ---------------------------------------------------------------------------------------------------------------- | ---------- |
-| 0    | Fundaciones: dependencias al día, build/lint/format en verde, Vitest, CI                                         | Completada |
-| 1    | Dominio y persistencia: lógica pura con tests (incluye property-based), repositorio, migración de datos antiguos | Completada |
-| 2    | Nueva UI sobre shadcn/ui: grupos, gastos, saldos, pagos, miembros; tests de componentes y E2E                    | Completada |
-| 3    | Pulido de experiencia: deshacer, estados vacíos, accesibilidad, compartir resumen, PWA                           | Completada |
-| 4    | Consolidar la app local: tema y modo oscuro, compartir por link, calidad continua, divisiones, monedas, búsqueda | Completada |
-| 5    | Grupos compartidos sin registro con Firebase (plan gratis), dos links e historial de cambios (ADR 0015)         | Planificada |
+| Fase | Objetivo                                                                                                         | Estado      |
+| ---- | ---------------------------------------------------------------------------------------------------------------- | ----------- |
+| 0    | Fundaciones: dependencias al día, build/lint/format en verde, Vitest, CI                                         | Completada  |
+| 1    | Dominio y persistencia: lógica pura con tests (incluye property-based), repositorio, migración de datos antiguos | Completada  |
+| 2    | Nueva UI sobre shadcn/ui: grupos, gastos, saldos, pagos, miembros; tests de componentes y E2E                    | Completada  |
+| 3    | Pulido de experiencia: deshacer, estados vacíos, accesibilidad, compartir resumen, PWA                           | Completada  |
+| 4    | Consolidar la app local: tema y modo oscuro, compartir por link, calidad continua, divisiones, monedas, búsqueda | Completada  |
+| 5    | Grupos compartidos sin registro con Firebase (plan gratis), dos links e historial de cambios (ADR 0015)          | Planificada |
 
 ### Fase 0 · Fundaciones
 
