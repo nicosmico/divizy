@@ -96,12 +96,16 @@ Un Group que se guarda en la nube para que varias personas lo editen, cada una d
 _Avoid_: Grupo en la nube, grupo sincronizado, grupo online
 
 **Edit link** (Link para editar):
-Link secreto de un Shared group que deja ver y editar todo. Quien lo tiene entra al grupo.
+Link secreto de un Shared group que deja ver y editar todo. Quien lo tiene entra al grupo. Cualquiera que edita puede cambiarlo si se filtró: el anterior deja de servir para entrar, y quienes ya estaban adentro siguen.
 _Avoid_: Invitación (como sustantivo), link de admin
 
 **Read-only link** (Link para ver):
 Link corto de un Shared group que deja ver el grupo siempre al día, sin editar. A diferencia de una Snapshot, cambia cuando cambia el grupo.
 _Avoid_: Captura (para este link), link público
+
+**Pending expense** (Gasto por subir):
+Gasto o pago que alguien agregó en un Shared group sin conexión y que espera la señal para subirse. Sin conexión solo se agrega: editar o borrar algo que ya existe pide conexión, así nunca se pisa el cambio de otro. Si al subirlo ya no es válido (por ejemplo, nombra a un miembro que otro eliminó entretanto), no se arregla solo: queda como "no se pudo guardar" para que la persona lo revise y lo guarde o lo descarte.
+_Avoid_: Conflicto, cola, borrador
 
 **Leave group** (Salir del grupo):
 Quitar un Shared group de la lista de este teléfono. No lo borra para los demás. Un Shared group que nadie abre en mucho tiempo se borra solo.
