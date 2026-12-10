@@ -27,7 +27,7 @@ Quien recibe un grupo quiere anotar gastos en él, y hoy solo puede mirar una ca
   2. que `invites/{code}` exista;
   3. que su `groupId` sea `g`;
   4. que `role` sea igual al `role` del invite. El rol sale del code: el cliente no lo elige.
-- Las fichas no se actualizan nunca (no se puede pasar de view a edit) y solo las lee su propio `uid`, así nadie ve el code con que entró otro.
+- El `role` de una ficha no se actualiza nunca (no se puede pasar de view a edit; para eso se borra la propia ficha y se entra con el otro link). Solo su propio `uid` lee, borra o renueva su ficha, así nadie ve el code con que entró otro.
 - Leer el grupo exige que exista `members/{request.auth.uid}`. Escribir exige `members/{request.auth.uid}.role == 'edit'`.
 - El `role` se copia en la ficha para que borrar un invite al cambiar el link no saque a quienes ya entraron, y para ahorrar un `get` por escritura.
 - Si un teléfono pierde la sesión (se borraron los datos del navegador, cambió de navegador o Safari borró por inactividad), al reabrir el link entra con un `uid` nuevo. Los datos siguen en la nube.
