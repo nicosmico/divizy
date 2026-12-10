@@ -1,6 +1,6 @@
 # Grupos compartidos con Firebase, sin registro y con dos links
 
-**Estado:** propuesta (faltan decisiones técnicas, ver al final). Cuando quede vigente, reemplaza a la decisión 234 («sin backend») de `docs/PLAN.md`.
+**Estado:** vigente. Reemplaza la decisión 234 («sin backend») de `docs/PLAN.md` (decisión 243).
 
 ## Contexto
 
@@ -44,6 +44,10 @@ Quien recibe un grupo quiere anotar gastos en él, y hoy solo puede mirar una ca
 - La bienvenida y Preguntas frecuentes (`#datos`) dejan de poder decir sin matices que los grupos se quedan en el teléfono.
 - Quien tiene el Edit link puede borrar todo; es un riesgo aceptado, como un grupo de WhatsApp con todos como admin.
 
-## Pendiente
+### Datos y concurrencia
 
-Q13 forma de guardar el grupo (propuesta: un documento por grupo, con gastos y pagos por id; el historial aparte), Q15 datos malos escritos a propósito, Q16 dos ediciones a la vez con conexión, Q17 borrado de grupos sin uso, y Q18 texto de la bienvenida y carga diferida de Firebase.
+- **Un documento por grupo** (`groups/{g}`), con gastos y pagos guardados por id, así dos gastos agregados sin conexión desde teléfonos distintos se suman sin pisarse. Abrirlo cuesta una lectura. El historial de cambios va en una subcolección aparte, porque solo crece.
+- **Datos inválidos escritos a mano.** Las reglas revisan tipos y tamaños, pero no el dominio (que las partes sumen, que el pagador exista). Un gasto que no pasa la validación del dominio al leer no se cuenta en los saldos, y un aviso permite verlo y eliminarlo. No se blinda más, porque quien tiene el Edit link ya puede borrarlo todo.
+- **Dos ediciones del mismo gasto.** Gana la primera que se guarda. Guardar es una transacción que verifica que el gasto no cambió desde que se abrió el formulario (`updatedAt`). Si cambió, no se escribe nada: el formulario se recarga con la versión actual y dice «Ana cambió este gasto mientras lo editabas. Tus cambios no se guardaron.». Con el tiempo real, el aviso aparece apenas el otro guarda. No se mezclan campos, porque mezclar un monto con una división por montos daría partes que no suman.
+- **Borrado:** un Shared group que nadie abre en 12 meses se borra (TTL de Firestore sobre la última apertura; falta confirmar que funcione en Spark antes de comprometerlo).
+- **Peso de la app:** Firebase se carga solo al abrir un Shared group. La bienvenida dirá «Tus grupos se quedan en tu teléfono, salvo los que invitas a editar».
