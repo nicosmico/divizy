@@ -9,7 +9,7 @@ Los términos canónicos están en inglés (así aparecen en el código); entre 
 ### Grupo y personas
 
 **Group** (Grupo):
-Conjunto de personas que comparten gastos en un contexto acotado (un viaje, un asado, la casa). Es la unidad que contiene miembros, gastos y pagos, y la que se comparte (como Snapshot de solo lectura; compartirla para editar entre todos requiere backend).
+Conjunto de personas que comparten gastos en un contexto acotado (un viaje, un asado, la casa). Es la unidad que contiene miembros, gastos y pagos, y la que se comparte: como Snapshot de solo lectura o, si se invita a editar, como Shared group.
 _Avoid_: Session, event, split, cuenta
 
 **Member** (Miembro):
@@ -21,7 +21,7 @@ La carita ilustrada de un miembro: un color de fondo (uno de 8 pasteles, índice
 _Avoid_: Foto, imagen de perfil
 
 **Viewer** (tú):
-El miembro que es quien usa la app en este celular, en un grupo o en una captura. Es una preferencia del dispositivo, no un dato del grupo: ni el grupo ni el link compartido la llevan (quien abre un link elige por sí mismo). Puede ser también "nadie" (`none`: "No soy parte de este grupo" / "Solo estoy mirando"). Con ella la app muestra primero lo tuyo y escribe "(tú)" junto al nombre. Cuando haya backend pasará a ser la cuenta de ese miembro.
+El miembro que es quien usa la app en este celular, en un grupo o en una captura. Es una preferencia del dispositivo, no un dato del grupo: ni el grupo ni el link compartido la llevan (quien abre un link elige por sí mismo). Puede ser también "nadie" (`none`: "No soy parte de este grupo" / "Solo estoy mirando"). Con ella la app muestra primero lo tuyo y escribe "(tú)" junto al nombre. También en un Shared group sigue siendo solo del dispositivo: nadie "reclama" a un miembro, varios dispositivos pueden elegir al mismo y no prueba quién es la persona (no hay cuentas).
 _Avoid_: Owner, usuario, current user
 
 ### Gastos
@@ -90,6 +90,26 @@ _Avoid_: Copia, export, backup
 **Editable copy** (Copia editable):
 Un grupo propio y nuevo creado a partir de una Snapshot cuando la persona toca "Hacer una copia editable" (ADR 0013). Tiene ids nuevos y el nombre de la captura más " (copia)", y se puede editar como cualquier grupo. Es aparte: lo que cambia la persona no llega a quien compartió el link, ni lo que cambie esa persona aparece en la copia (no hay sincronización). La captura queda igual.
 _Avoid_: Fork, duplicar, importar, sincronizar
+
+**Shared group** (Grupo compartido):
+Un Group que se guarda en la nube para que varias personas lo editen, cada una desde su teléfono y sin registrarse. Un grupo es local hasta que alguien elige invitar a editar; los que nunca se comparten no salen del teléfono. Todos los que entran con el Edit link tienen los mismos permisos.
+_Avoid_: Grupo en la nube, grupo sincronizado, grupo online
+
+**Edit link** (Link para editar):
+Link secreto de un Shared group que deja ver y editar todo. Quien lo tiene entra al grupo.
+_Avoid_: Invitación (como sustantivo), link de admin
+
+**Read-only link** (Link para ver):
+Link corto de un Shared group que deja ver el grupo siempre al día, sin editar. A diferencia de una Snapshot, cambia cuando cambia el grupo.
+_Avoid_: Captura (para este link), link público
+
+**Leave group** (Salir del grupo):
+Quitar un Shared group de la lista de este teléfono. No lo borra para los demás. Un Shared group que nadie abre en mucho tiempo se borra solo.
+_Avoid_: Eliminar grupo (para un Shared group)
+
+**Change** (Cambio; la lista se llama "Historial de cambios"):
+Registro de algo que se hizo en un Shared group: qué cambió, cuándo y qué miembro tenía elegido ese dispositivo como Viewer ("Ana eliminó Supermercado $10.000"). Dice quién decía ser, no quién era.
+_Avoid_: Activity (ese término son los movimientos de un miembro), log, actividad
 
 ### Eliminar miembros
 
