@@ -169,3 +169,19 @@ export {
   type CopySnapshotOptions,
   type SnapshotCopy,
 } from './copy-snapshot';
+export { revisionOf } from './revision';
+export {
+  SHARED_DOC_VERSION,
+  applySharedDocPatches,
+  canonicalOrder,
+  diffGroup,
+  fromSharedDoc,
+  toSharedDoc,
+  type SharedDocPatch,
+  type SharedGroupDoc,
+} from './shared-doc';
+export {
+  partitionValidEntities,
+  type EntityPartition,
+  type InvalidEntity,
+} from './valid-entities';

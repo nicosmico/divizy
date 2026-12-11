@@ -165,6 +165,13 @@ Todo se importa desde `@/domain`. Las operaciones devuelven `Result<T>` (`{ ok: 
 
 - `formatGroupSummary(group, { asOf?, link? })`: texto en español para pegar en un chat. Con `asOf` agrega "Cuentas al <fecha>" bajo el título (resumen de una captura) y con `link` termina con "Ver el detalle: <link>".
 
+**Grupos compartidos** (ADR 0015; sin Firebase)
+
+- `revisionOf(entity)`: la `revision` de un gasto o pago (ausente = 0). `updateExpense` y `removeMember` la suben en los gastos que cambian; sirve para detectar que otra persona editó el gasto mientras el formulario estaba abierto.
+- `toSharedDoc(group)` / `fromSharedDoc(id, doc)`: el documento remoto (`SharedGroupDoc`), con gastos y pagos como mapas por id y los miembros en orden. Al leer, gastos y pagos quedan por `createdAt` y luego id (`canonicalOrder`).
+- `diffGroup(prev, next)`: los parches (`SharedDocPatch`) que llevan del documento de `prev` al de `next`: campos del grupo que cambiaron y cada gasto o pago agregado, cambiado o borrado. `applySharedDocPatches` los aplica como lo haría el adaptador de almacenamiento (propiedad: aplicar el diff da el documento nuevo).
+- `partitionValidEntities(group)`: aparta los gastos y pagos que rompen una invariante, con su error (`InvalidEntity`), y devuelve el grupo con lo válido; si el problema es del grupo (nombre, moneda, miembros), devuelve `ok: false` con la lista.
+
 **Capturas** (ADR 0006)
 
 - `createSnapshot(group, takenAt)`, `snapshotToGroup(snapshot)`, `getSnapshotIssues(snapshot)`, `decideSnapshotSave(saved, incoming)` (`'save' | 'replace' | 'same' | 'older'`), `toCompactSnapshotV1` / `fromCompactSnapshotV1` (las usa el codec del link).

@@ -5,6 +5,7 @@ import {
   type CurrencyCode,
 } from './currency';
 import { fail, ok } from './result';
+import { revisionOf } from './revision';
 import { redistributeSplit } from './split';
 import type {
   Expense,
@@ -283,7 +284,11 @@ export function removeMember(
   for (const e of group.expenses) {
     if (e.payerId === memberId) continue;
     const split = redistributeSplit(e, memberId, group.members);
-    if (split) expenses.push(split === e.split ? e : { ...e, split });
+    if (split) {
+      expenses.push(
+        split === e.split ? e : { ...e, split, revision: revisionOf(e) + 1 }
+      );
+    }
   }
   const payments = group.payments.filter(
     (p) => p.fromId !== memberId && p.toId !== memberId
@@ -329,7 +334,12 @@ export function updateExpense(
     ...group,
     expenses: group.expenses.map((e) =>
       e.id === expenseId
-        ? { ...valid.value, id: e.id, createdAt: e.createdAt }
+        ? {
+            ...valid.value,
+            id: e.id,
+            createdAt: e.createdAt,
+            revision: revisionOf(e) + 1,
+          }
         : e
     ),
   });

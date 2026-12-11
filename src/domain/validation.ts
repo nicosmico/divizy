@@ -19,9 +19,9 @@ export const MAX_MEMBER_NAME_LENGTH = 40;
 export const MAX_DESCRIPTION_LENGTH = 80;
 
 /** Fields the user provides for an expense (the rest is generated). */
-export type ExpenseFields = Omit<Expense, 'id' | 'createdAt'>;
+export type ExpenseFields = Omit<Expense, 'id' | 'createdAt' | 'revision'>;
 /** Fields the user provides for a payment (the rest is generated). */
-export type PaymentFields = Omit<Payment, 'id' | 'createdAt'>;
+export type PaymentFields = Omit<Payment, 'id' | 'createdAt' | 'revision'>;
 
 interface TextMessages {
   /** What to do when it is empty, e.g. "Escribe un nombre para el grupo." */
