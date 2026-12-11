@@ -75,7 +75,7 @@ Al leer, cada gasto o pago que no pasa `getGroupIssues` (por ejemplo, partes que
 
 ### Retención
 
-Cada apertura actualiza, como máximo una vez al día por teléfono, `expireAt = ahora + 12 meses` en el grupo y en la ficha propia. Un `change` nace con `expireAt = ahora + 12 meses` y no se renueva. **La TTL de Firestore no está disponible en Spark** (pide facturación), así que por ahora nada se borra solo y Preguntas frecuentes no promete el borrado. Si el proyecto pasa a Blaze, basta crear las políticas TTL sobre `expireAt` en `groups`, `members`, `invites` y `changes`.
+Cada apertura actualiza, como máximo una vez al día por teléfono, `expireAt = ahora + 12 meses` en el grupo y en la ficha propia. Un `change` nace con `expireAt = ahora + 12 meses` y no se renueva. **La TTL de Firestore no está disponible en Spark** (pide facturación). En su lugar, un GitHub Action mensual borra con el Admin SDK lo vencido: grupos (con sus subcolecciones, vía `recursiveDelete`), `invites` y `changes`. Usa una cuenta de servicio propia con Cloud Datastore User, guardada como secreto del repo. Preguntas frecuentes explica que un grupo compartido sin abrir en 12 meses se borra.
 
 ## Modelo de datos (Firestore)
 
@@ -105,7 +105,7 @@ Las de la ADR 0015, más estas:
   - `create` por un usuario autenticado, en un batch con su ficha `edit` y los dos invites (`getAfter`).
   - `update` exige `role == 'edit'`, con dos excepciones: `expireAt` lo puede actualizar cualquier miembro, y `schemaVersion` no cambia.
   - Las reglas revisan tipos y tamaños: textos ≤ 80, montos enteros entre 1 y 999.999.999, ≤ 50 miembros y ≤ 3.000 gastos.
-  - No se permite `delete` desde el cliente (lo borraría la TTL).
+  - No se permite `delete` desde el cliente (lo borra el borrado mensual).
 - `changes`: `create` exige `role == 'edit'` y no se permite `update` ni `delete`.
 - **App Check obligatorio** en Firestore, con reCAPTCHA Enterprise o v3.
 
@@ -140,10 +140,10 @@ Cada fila de la traza de la ADR es un test de reglas (`@firebase/rules-unit-test
 
 ## Configuración que no está en el código
 
-Hecho el 2026-12-11 (issue #34): Firestore `(default)` en `southamerica-west1` (Santiago), edición Standard, modo producción; proveedor Anónimo en Auth, sin limpieza automática de cuentas anónimas (borraría la membresía); app web «Divizy web» registrada (config en el repo); y roles Firebase Rules Admin y Cloud Datastore Index Admin para la cuenta de servicio de CI, que publica reglas e índices al hacer merge (`firebase deploy --only firestore`). Pendiente: App Check (issue #47). No disponible en Spark: políticas TTL.
+Hecho el 2026-12-11 (issue #34): Firestore `(default)` en `southamerica-west1` (Santiago), edición Standard, modo producción; proveedor Anónimo en Auth, sin limpieza automática de cuentas anónimas (borraría la membresía); app web «Divizy web» registrada (config en el repo); y roles Firebase Rules Admin y Cloud Datastore Index Admin para la cuenta de servicio de CI, que publica reglas e índices al hacer merge (`firebase deploy --only firestore`). Pendiente: App Check (issue #47). No disponible en Spark: políticas TTL (las reemplaza el borrado mensual de #46).
 
 ## Riesgos
 
-- **TTL en Spark:** no está disponible. Los grupos no se borran hasta que el proyecto pase a Blaze; eso no bloquea el resto.
+- **TTL en Spark:** no está disponible; la reemplaza el borrado mensual desde GitHub Actions. Si el cron falla, lo vencido se borra en la corrida siguiente.
 - **iOS borra el almacenamiento** de sitios no instalados tras días sin uso: se pierden la sesión y las referencias. Para mitigarlo, el link sigue sirviendo y la invitación a instalar se muestra antes en grupos compartidos.
 - **Abuso:** queda limitado por App Check, los tamaños que fijan las reglas y la cuota. En el peor caso, la app actúa como sin conexión.
