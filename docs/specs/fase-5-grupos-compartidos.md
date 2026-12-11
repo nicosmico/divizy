@@ -104,7 +104,7 @@ Las de la ADR 0015, más estas:
 - `groups/{g}`:
   - `create` por un usuario autenticado, en un batch con su ficha `edit` y los dos invites (`getAfter`).
   - `update` exige `role == 'edit'`, con dos excepciones: `expireAt` lo puede actualizar cualquier miembro, y `schemaVersion` no cambia.
-  - Las reglas revisan tipos y tamaños: textos ≤ 80, montos enteros entre 1 y 999.999.999, ≤ 50 miembros y ≤ 3.000 gastos.
+  - Las reglas revisan tipos y tamaños del grupo: nombre de 1 a 80 caracteres, ≤ 50 miembros, ≤ 3.000 gastos y ≤ 3.000 pagos, y ningún campo desconocido. No revisan cada gasto (montos, textos), porque las reglas no pueden recorrer un mapa: eso lo cubre la validación al leer (`partitionValidEntities`).
   - No se permite `delete` desde el cliente (lo borra el borrado mensual).
 - `changes`: `create` exige `role == 'edit'` y no se permite `update` ni `delete`.
 - **App Check obligatorio** en Firestore, con reCAPTCHA Enterprise o v3.

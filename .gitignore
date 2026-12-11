@@ -40,3 +40,8 @@ reports/mutation
 # Firebase CLI
 .firebase
 firebase-debug.log
+
+# Firebase emulators
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

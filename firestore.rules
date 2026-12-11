@@ -1,9 +1,223 @@
 rules_version = '2';
 
-// Shared groups (ADR 0015). Until the real rules land (issue #37), nobody can
-// read or write anything from a client.
+// Shared groups (ADR 0015, docs/specs/fase-5-grupos-compartidos.md).
+//
+// Every phone signs in anonymously. Access depends on the member doc
+// groups/{g}/members/{uid}, created once per phone with the code of a link;
+// its role (edit | view) is copied from that link's invite, never chosen by
+// the client.
+//
+// The rules check types and sizes, not the domain (that shares add up, that
+// the payer exists): rules cannot loop over the expenses map, and the app
+// sets aside an invalid expense when it reads it (partitionValidEntities).
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function memberPath(g) {
+      return /databases/$(database)/documents/groups/$(g)/members/$(request.auth.uid);
+    }
+
+    function isMember(g) {
+      return signedIn() && exists(memberPath(g));
+    }
+
+    function isEditor(g) {
+      return isMember(g) && get(memberPath(g)).data.role == 'edit';
+    }
+
+    // Edit access as it will be after this write (the same batch may create
+    // the member doc, as when a group is created).
+    function isEditorAfter(g) {
+      return signedIn()
+        && existsAfter(memberPath(g))
+        && getAfter(memberPath(g)).data.role == 'edit';
+    }
+
+    // The group is being created in this same batch.
+    function creatingGroup(g) {
+      return !exists(/databases/$(database)/documents/groups/$(g))
+        && existsAfter(/databases/$(database)/documents/groups/$(g));
+    }
+
+    function isCode(code) {
+      return code is string && code.matches('^[A-Za-z0-9_-]{16}$');
+    }
+
+    function isRole(role) {
+      return role == 'edit' || role == 'view';
+    }
+
+    function shortText(s, max) {
+      return s is string && s.size() <= max;
+    }
+
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ── invites/{code} ────────────────────────────────────────────────────
+    // A link's code points to its group and role. Anyone signed in can get it
+    // by its exact code; nobody can list them.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if isCode(code)
+        && request.resource.data.keys().hasOnly(['groupId', 'role', 'createdAt', 'expireAt'])
+        && request.resource.data.keys().hasAll(['groupId', 'role', 'createdAt', 'expireAt'])
+        && request.resource.data.groupId is string
+        && isRole(request.resource.data.role)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.expireAt is timestamp
+        && isEditorAfter(request.resource.data.groupId);
+
+      // Changing a link deletes the old invite. Members already in stay.
+      allow delete: if isEditor(resource.data.groupId);
+      allow update: if false;
+    }
+
+    // ── groups/{g} ────────────────────────────────────────────────────────
+    match /groups/{g} {
+
+      function validGroup(data) {
+        return data.keys().hasOnly([
+            'schemaVersion', 'name', 'currency', 'recordPayments', 'members',
+            'expenses', 'payments', 'createdAt', 'updatedAt', 'expireAt'
+          ])
+          && data.keys().hasAll([
+            'schemaVersion', 'name', 'currency', 'recordPayments', 'members',
+            'expenses', 'payments', 'createdAt', 'updatedAt', 'expireAt'
+          ])
+          && data.schemaVersion == 1
+          && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+          && shortText(data.currency, 8)
+          && data.recordPayments is bool
+          && data.members is list && data.members.size() <= 50
+          && data.expenses is map && data.expenses.size() <= 3000
+          && data.payments is map && data.payments.size() <= 3000
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp
+          && data.expireAt is timestamp;
+      }
+
+      allow get: if isMember(g);
+      allow list: if false;
+
+      // Created in one batch with the creator's edit member doc, both invites
+      // and private/links.
+      allow create: if validGroup(request.resource.data)
+        && isEditorAfter(g)
+        && existsAfter(/databases/$(database)/documents/groups/$(g)/private/links);
+
+      // Editing needs edit access; any member may renew expireAt on open.
+      allow update: if validGroup(request.resource.data)
+        && request.resource.data.schemaVersion == resource.data.schemaVersion
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (isEditor(g) || (isMember(g) && onlyChanged(['expireAt'])));
+
+      // Only the monthly cleanup deletes groups (Admin SDK).
+      allow delete: if false;
+
+      // ── groups/{g}/private/links ──────────────────────────────────────
+      // The codes of both links. Only editors read them: a viewer must never
+      // learn the edit code.
+      match /private/links {
+        function validLinks(data) {
+          return data.keys().hasOnly(['editCode', 'viewCode'])
+            && data.keys().hasAll(['editCode', 'viewCode'])
+            && isCode(data.editCode)
+            && isCode(data.viewCode)
+            && data.editCode != data.viewCode;
+        }
+
+        // Each code must have its invite, for this group and with its role,
+        // once the batch is applied.
+        function invitesMatch(data) {
+          return getAfter(/databases/$(database)/documents/invites/$(data.editCode)).data.groupId == g
+            && getAfter(/databases/$(database)/documents/invites/$(data.editCode)).data.role == 'edit'
+            && getAfter(/databases/$(database)/documents/invites/$(data.viewCode)).data.groupId == g
+            && getAfter(/databases/$(database)/documents/invites/$(data.viewCode)).data.role == 'view';
+        }
+
+        allow get: if isEditor(g);
+        allow create: if creatingGroup(g)
+          && isEditorAfter(g)
+          && validLinks(request.resource.data)
+          && invitesMatch(request.resource.data);
+        // Changing a link: delete the old invite, create the new one and
+        // update this doc, in one batch.
+        allow update: if isEditor(g)
+          && validLinks(request.resource.data)
+          && invitesMatch(request.resource.data);
+        allow delete: if false;
+      }
+
+      // ── groups/{g}/members/{uid} ──────────────────────────────────────
+      // One per phone. Only its own uid reads, renews or deletes it.
+      match /members/{uid} {
+        function validMember(data) {
+          return data.keys().hasOnly(['code', 'role', 'createdAt', 'expireAt'])
+            && data.keys().hasAll(['code', 'role', 'createdAt', 'expireAt'])
+            && isCode(data.code)
+            && isRole(data.role)
+            && data.createdAt is timestamp
+            && data.expireAt is timestamp;
+        }
+
+        // The invite of the code must already exist (get, not getAfter: an
+        // invite created in this batch would let anyone add an edit invite and
+        // their own member doc to someone else's group). The one exception is
+        // the creator of a new group, whose invites are created alongside.
+        function inviteGrants(data) {
+          let invitePath = /databases/$(database)/documents/invites/$(data.code);
+          return creatingGroup(g)
+            ? getAfter(invitePath).data.groupId == g
+              && getAfter(invitePath).data.role == data.role
+              && data.role == 'edit'
+            : exists(invitePath)
+              && get(invitePath).data.groupId == g
+              && get(invitePath).data.role == data.role;
+        }
+
+        allow get: if signedIn() && request.auth.uid == uid;
+        allow list: if false;
+
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && validMember(request.resource.data)
+          && inviteGrants(request.resource.data);
+
+        // The role never changes: to go from view to edit, delete your own
+        // member doc and enter with the edit link.
+        allow update: if signedIn()
+          && request.auth.uid == uid
+          && validMember(request.resource.data)
+          && onlyChanged(['expireAt']);
+
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+
+      // ── groups/{g}/changes/{id} ───────────────────────────────────────
+      // History: append only.
+      match /changes/{id} {
+        allow read: if isMember(g);
+        allow create: if isEditor(g)
+          && request.resource.data.keys().hasOnly(['at', 'viewerMemberId', 'kind', 'summary', 'expireAt'])
+          && request.resource.data.keys().hasAll(['at', 'viewerMemberId', 'kind', 'summary', 'expireAt'])
+          && request.resource.data.at is timestamp
+          && (request.resource.data.viewerMemberId == null || shortText(request.resource.data.viewerMemberId, 64))
+          && shortText(request.resource.data.kind, 40)
+          && shortText(request.resource.data.summary, 300)
+          && request.resource.data.expireAt is timestamp;
+        allow update, delete: if false;
+      }
+    }
+
+    // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;
     }
