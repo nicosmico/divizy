@@ -111,7 +111,7 @@ Determinismo: datos de `e2e/seed.ts`, reloj fijo con `page.clock.setFixedTime` (
 
 ## Reglas de Firestore
 
-`firestore-tests/rules.test.ts` prueba `firestore.rules` contra el emulador de Firestore con `@firebase/rules-unit-testing`: sigue la traza de acceso de la ADR 0015 paso a paso (crear el grupo, entrar con cada link, cambiar un link) y suma los ataques (fichas con otro rol, invites falsificados, leer los códigos sin editar). `npm run test:rules` levanta el emulador con `firebase emulators:exec` (necesita Java 21 o superior) y corre en su propio job de CI. El proyecto es `demo-divizy`: nunca toca el proyecto real.
+`firestore-tests/rules.test.ts` prueba `firestore.rules` contra el emulador de Firestore con `@firebase/rules-unit-testing`: sigue la traza de acceso de la ADR 0015 paso a paso (crear el grupo, entrar con cada link, cambiar un link) y suma los ataques (fichas con otro rol, invites falsificados, leer los códigos sin editar). `firestore-tests/firestore-shared-group-gateway.test.ts` corre la suite de contrato de `SharedGroupGateway` contra los emuladores de Firestore y Auth (cada teléfono es una app de Firebase propia; sin conexión se simula con `disableNetwork`). `npm run test:rules` levanta los emuladores con `firebase emulators:exec` (necesita Java 21 o superior) y corre en su propio job de CI. El proyecto es `demo-divizy`: nunca toca el proyecto real.
 
 ## Proyectos de Playwright
 

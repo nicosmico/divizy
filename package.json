@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-divizy 'vitest run --config vitest.rules.config.ts'",
+    "test:rules": "firebase emulators:exec --only firestore,auth --project demo-divizy 'vitest run --config vitest.rules.config.ts'",
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
     "test:visual": "playwright test --config e2e/playwright.config.ts --project=visual",
     "test:visual:update": "playwright test --config e2e/playwright.config.ts --project=visual --update-snapshots",
