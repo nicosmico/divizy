@@ -200,3 +200,17 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DIVIZY }}
           projectId: divizy
           channelId: live
+      # Firestore rules and indexes (firestore.rules, firestore.indexes.json).
+      # The service account has Firebase Rules Admin and Cloud Datastore
+      # Index Admin for this.
+      - uses: actions/setup-node@v4
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        with:
+          node-version-file: .nvmrc
+      - name: Deploy Firestore rules and indexes
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        run: |
+          key="$RUNNER_TEMP/firebase-key.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          GOOGLE_APPLICATION_CREDENTIALS="$key" npx --yes firebase-tools@15.39.0 deploy --only firestore --project divizy --non-interactive
+          rm -f "$key"
