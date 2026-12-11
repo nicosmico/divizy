@@ -179,3 +179,11 @@ Todo se importa desde `@/domain`. Las operaciones devuelven `Result<T>` (`{ ok: 
 ## API de datos
 
 Desde `@/data`: `GroupRepository` (`list`, `get`, `save`, `delete`), `InMemoryGroupRepository` y `LocalStorageGroupRepository({ storage?, newId?, now?, store? })`; `SnapshotRepository` (`list`, `get`, `save`, `delete`), `InMemorySnapshotRepository` y `LocalStorageSnapshotRepository` (mismas opciones), y `LocalStorageStore` para compartir el documento entre ambos. Los IDs se generan con `newId()` de `@/lib/id`. Las suites `describeGroupRepositoryContract` y `describeSnapshotRepositoryContract` (`src/data/*.contract.ts`) se ejecutan contra cada implementación de su puerto.
+
+**Grupos compartidos** (ADR 0015), desde `@/data/shared`:
+
+- `SharedGroupGateway`: el puerto remoto. Cada instancia es un teléfono (una identidad anónima). `create(group)` sube un grupo local en un batch (grupo, ficha `edit`, los dos invites y `private/links`); `join(code)` entra con un link (idempotente; quien solo mira y abre el link para editar pasa a editar); `subscribe(groupId, onSnapshot, onError)` sigue el grupo en tiempo real (`fromCache`, `hasPendingWrites`); `transact(groupId, op, { guard, change })` aplica una operación del dominio sobre la última versión y escribe solo el `diffGroup` (el `guard` detecta que el gasto cambió); `addOffline` agrega un gasto o pago por id sin leer antes; `getLinks`, `rotateLink`, `leave` y `listChanges`. Los errores son `SharedGroupError` con `not-found`, `permission-denied` o `unavailable` (sin conexión o sin cuota).
+- `FirestoreSharedGroupGateway` se carga solo con `loadSharedGroupGateway()` (`import()`, su propio chunk). Los tiempos del grupo se guardan como `Timestamp` y se leen como ISO; `expireAt` lo pone el gateway.
+- `InMemorySharedBackend` + `phone()` (`InMemorySharedGroupGateway`, con `setOnline`) para tests de componentes: aplica las mismas reglas de acceso.
+- `SharedGroupRefRepository` (`list`, `get`, `set`, `remove`): `{ groupId, code, role }` por grupo, en `divizy.shared` (`LocalStorageSharedGroupRefRepository`) o en memoria.
+- La suite `describeSharedGroupGatewayContract` corre contra memoria (`npm test`) y contra los emuladores de Firestore y Auth con las reglas reales (`npm run test:rules`).
