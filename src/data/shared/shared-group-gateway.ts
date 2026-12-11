@@ -83,7 +83,7 @@ export type OfflineEntity =
  * suite (`shared-group-gateway.contract.ts`).
  */
 export interface SharedGroupGateway {
-  /** Uploads a local group as a new Shared group; this phone enters with edit. */
+  /** Uploads a local group as a new Shared group with the same id; this phone enters with edit. */
   create(
     group: Group
   ): Promise<{ ref: SharedGroupRef; links: SharedGroupLinks }>;

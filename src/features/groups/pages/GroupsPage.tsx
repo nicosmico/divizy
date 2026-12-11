@@ -6,18 +6,22 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { InstallCard } from '@/features/install';
 import { SharedWithMeSection, useSnapshots } from '@/features/share';
 import { GroupCard } from '../components/GroupCard';
+import { SharedGroupCard } from '../components/SharedGroupCard';
 import { Welcome } from '../components/Welcome';
-import { useGroups } from '../data';
+import { useGroups, useSharedRefs } from '../data';
 
 /** `/`: my groups, or a short welcome when there are none. */
 export function GroupsPage() {
   const { data: groups } = useGroups();
+  const refsQuery = useSharedRefs();
+  // Unreadable references must never hide your own groups either.
+  const refs = refsQuery.data ?? (refsQuery.isPending ? undefined : []);
   const snapshotsQuery = useSnapshots();
   // A broken snapshots list must never hide your own groups.
   const snapshots =
     snapshotsQuery.data ?? (snapshotsQuery.isPending ? undefined : []);
 
-  if (!groups || !snapshots) {
+  if (!groups || !snapshots || !refs) {
     return (
       <div className='grid gap-3' aria-busy='true'>
         <Skeleton className='h-8 w-1/2' />
@@ -27,7 +31,9 @@ export function GroupsPage() {
     );
   }
 
-  if (groups.length === 0 && snapshots.length === 0) return <Welcome />;
+  if (groups.length === 0 && refs.length === 0 && snapshots.length === 0) {
+    return <Welcome />;
+  }
 
   return (
     <div className='grid gap-4'>
@@ -40,7 +46,7 @@ export function GroupsPage() {
         </Button>
       </div>
       <InstallCard hasExpenses={groups.some((g) => g.expenses.length > 0)} />
-      {groups.length === 0 ? (
+      {groups.length === 0 && refs.length === 0 ? (
         <p className='text-muted-foreground'>
           Aún no tienes grupos propios. Crea uno para empezar.
         </p>
@@ -49,6 +55,11 @@ export function GroupsPage() {
           {groups.map((group) => (
             <li key={group.id}>
               <GroupCard group={group} />
+            </li>
+          ))}
+          {refs.map((ref) => (
+            <li key={ref.groupId}>
+              <SharedGroupCard sharedRef={ref} />
             </li>
           ))}
         </ul>

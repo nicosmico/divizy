@@ -179,7 +179,7 @@ export class FirestoreSharedGroupGateway implements SharedGroupGateway {
   ): Promise<{ ref: SharedGroupRef; links: SharedGroupLinks }> {
     return mapped(async () => {
       const uid = await this.uid();
-      const groupId = doc(collection(this.db, 'groups')).id;
+      const groupId = group.id;
       const links = { editCode: newCode(), viewCode: newCode() };
       const now = Timestamp.now();
       const expires = expireAt();

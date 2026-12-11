@@ -8,6 +8,10 @@ import type {
   SnapshotRepository,
   ViewerRepository,
 } from '@/data';
+import type {
+  SharedGroupGateway,
+  SharedGroupRefRepository,
+} from '@/data/shared';
 
 function LocationProbe() {
   const { pathname, search } = useLocation();
@@ -23,6 +27,8 @@ interface TestProvidersProps {
   repository: GroupRepository;
   snapshotRepository: SnapshotRepository;
   viewerRepository: ViewerRepository;
+  sharedRefRepository: SharedGroupRefRepository;
+  sharedGateway: () => Promise<SharedGroupGateway>;
   queryClient: QueryClient;
   now: () => string;
   newId: () => string;
@@ -35,6 +41,8 @@ export function TestProviders({
   repository,
   snapshotRepository,
   viewerRepository,
+  sharedRefRepository,
+  sharedGateway,
   queryClient,
   now,
   newId,
@@ -46,6 +54,8 @@ export function TestProviders({
       repository={repository}
       snapshotRepository={snapshotRepository}
       viewerRepository={viewerRepository}
+      sharedRefRepository={sharedRefRepository}
+      sharedGateway={sharedGateway}
       queryClient={queryClient}
       now={now}
       newId={newId}

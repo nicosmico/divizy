@@ -1,3 +1,4 @@
+import { Users } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +17,14 @@ import { formatDate } from '@/lib/dates';
 
 const MAX_AVATARS = 5;
 
-export function GroupCard({ group }: { group: Group }) {
+export function GroupCard({
+  group,
+  shared = false,
+}: {
+  group: Group;
+  /** A Shared group (ADR 0015): shows the Lucide `Users` icon. */
+  shared?: boolean;
+}) {
   const shown = group.members.slice(0, MAX_AVATARS);
   const hidden = group.members.length - shown.length;
   const count = group.members.length;
@@ -34,8 +42,15 @@ export function GroupCard({ group }: { group: Group }) {
         <div className='flex items-center gap-3.5'>
           <EntityIcon text={group.name} kind='group' size='card' />
           <div className='flex min-w-0 flex-1 items-start justify-between gap-3'>
-            <h2 className='min-w-0 text-lg font-semibold break-words'>
-              {group.name}
+            <h2 className='flex min-w-0 items-center gap-1.5 text-lg font-semibold break-words'>
+              <span className='min-w-0'>{group.name}</span>
+              {shared && (
+                <Users
+                  role='img'
+                  aria-label='Grupo compartido'
+                  className='size-4 shrink-0 text-muted-foreground'
+                />
+              )}
             </h2>
             <p className='shrink-0 text-lg font-semibold tabular-nums'>
               {formatAmount(getTotalSpent(group), group.currency)}

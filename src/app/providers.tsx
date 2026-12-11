@@ -7,6 +7,10 @@ import type {
   SnapshotRepository,
   ViewerRepository,
 } from '@/data';
+import type {
+  SharedGroupGateway,
+  SharedGroupRefRepository,
+} from '@/data/shared';
 import { RepositoryProvider } from '@/features/groups/data';
 import { createQueryClient } from '@/lib/query-client';
 
@@ -14,6 +18,8 @@ interface AppProvidersProps {
   repository: GroupRepository;
   snapshotRepository?: SnapshotRepository;
   viewerRepository?: ViewerRepository;
+  sharedRefRepository?: SharedGroupRefRepository;
+  sharedGateway?: () => Promise<SharedGroupGateway>;
   now?: () => string;
   newId?: () => string;
   queryClient?: QueryClient;
@@ -25,6 +31,8 @@ export function AppProviders({
   repository,
   snapshotRepository,
   viewerRepository,
+  sharedRefRepository,
+  sharedGateway,
   now,
   newId,
   queryClient,
@@ -37,6 +45,8 @@ export function AppProviders({
         repository={repository}
         snapshotRepository={snapshotRepository}
         viewerRepository={viewerRepository}
+        sharedRefRepository={sharedRefRepository}
+        sharedGateway={sharedGateway}
         now={now}
         newId={newId}
       >

@@ -1,4 +1,4 @@
-export { useGroup, useGroups } from './queries';
+export { useGroup, useGroups, type UseGroupResult } from './queries';
 export {
   isInfrastructureError,
   toastUndoable,
@@ -20,3 +20,13 @@ export { groupKeys, viewerKeys } from './query-keys';
 export { useViewer, type ViewerContextValue } from './viewer-context';
 export { ViewerProvider } from './viewer';
 export { useCurrentGroup } from './current-group';
+export { CurrentSharedContext, useCurrentShared } from './current-shared';
+export {
+  sharedKeys,
+  sharedLinkUrl,
+  useConvertToShared,
+  useSharedGroupState,
+  useSharedLinks,
+  useSharedRefs,
+} from './shared';
+export type { SharedGroupState } from './shared-store';

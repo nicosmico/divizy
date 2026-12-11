@@ -4,6 +4,7 @@
   "chunks": {
     "ExplanationPlayer.js": 4100,
     "InstallGuide.js": 1800,
+    "InviteToEditDialog.js": 9700,
     "alert-dialog.js": 1300,
     "avatar-generator.js": 54400,
     "balances.js": 7800,
@@ -19,8 +20,9 @@
     "expenses.js": 13400,
     "explanation.js": 8300,
     "faq.js": 3200,
+    "firestore-shared-group-gateway.js": 216000,
     "focus.js": 50700,
-    "groups.js": 6000,
+    "groups.js": 7000,
     "index.css": 11000,
     "index.js": 99600,
     "members.js": 22800,
@@ -29,6 +31,8 @@
     "responsive-dialog.js": 12800,
     "select.js": 7800,
     "share.js": 6500,
+    "shared-group-gateway.js": 400,
+    "tslib.es6.js": 700,
     "workbox-window.prod.es5.js": 2500
   }
 }

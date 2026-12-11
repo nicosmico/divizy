@@ -102,7 +102,10 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
     group: Group
   ): Promise<{ ref: SharedGroupRef; links: SharedGroupLinks }> {
     this.requireOnline();
-    const groupId = nanoid(20);
+    const groupId = group.id;
+    if (this.backend.groups.has(groupId)) {
+      throw new SharedGroupError('permission-denied', 'Group already exists');
+    }
     const links = { editCode: newCode(), viewCode: newCode() };
     this.backend.groups.set(groupId, {
       doc: clone(toSharedDoc({ ...group, id: groupId })),

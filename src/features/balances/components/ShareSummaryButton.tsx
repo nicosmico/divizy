@@ -10,6 +10,11 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { formatGroupSummary, type Group, type Snapshot } from '@/domain';
 import {
+  sharedLinkUrl,
+  useCurrentShared,
+  useSharedLinks,
+} from '@/features/groups/data';
+import {
   isSnapshotLinkSupported,
   useShareLink,
   type ShareLink,
@@ -20,6 +25,9 @@ import { formatDateTime } from '@/lib/dates';
 const PRIVACY_NOTICE =
   'Incluye un link de solo lectura. Quien lo tenga verá los nombres, gastos y pagos del grupo.';
 
+const SHARED_PRIVACY_NOTICE =
+  'Incluye el link para ver. Quien lo tenga verá el grupo siempre al día, sin poder cambiarlo.';
+
 /**
  * Shares the group summary with the Web Share API when the browser has it
  * ("Compartir resumen"); otherwise copies it ("Copiar resumen"). If the user
@@ -29,7 +37,7 @@ const PRIVACY_NOTICE =
  * The text ends with "Ver el detalle: <link>", a read-only link to a capture
  * of the group (ADR 0006). When `snapshot` is given (the screen is the view of
  * a capture) the summary says "Cuentas al <fecha>" and the link is that same
- * capture.
+ * capture. In a Shared group (ADR 0015) the link is its link para ver.
  */
 export function ShareSummaryButton({
   group,
@@ -39,6 +47,13 @@ export function ShareSummaryButton({
   snapshot?: Snapshot | null;
 }) {
   const { link, build } = useShareLink(group, snapshot);
+  const sharedRef = useCurrentShared();
+  const { data: sharedLinks } = useSharedLinks(
+    group.id,
+    sharedRef?.role === 'edit'
+  );
+  const viewCode =
+    sharedRef?.role === 'view' ? sharedRef.code : sharedLinks?.viewCode;
   const [fallbackText, setFallbackText] = useState<string | null>(null);
   const canShare =
     typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -61,6 +76,13 @@ export function ShareSummaryButton({
 
   /** Uses the prepared link; builds it now if the click came first. */
   async function summaryText(): Promise<{ text: string; hasLink: boolean }> {
+    if (sharedRef) {
+      const url = viewCode ? sharedLinkUrl(viewCode) : undefined;
+      return {
+        text: formatGroupSummary(group, { link: url }),
+        hasLink: false,
+      };
+    }
     const shareLink: ShareLink | null = link ?? (await build());
     const text = formatGroupSummary(group, {
       asOf: snapshot ? formatDateTime(snapshot.takenAt) : undefined,
@@ -95,8 +117,14 @@ export function ShareSummaryButton({
         >
           <Icon /> {canShare ? 'Compartir resumen' : 'Copiar resumen'}
         </Button>
-        {isSnapshotLinkSupported() && (
-          <p className='text-sm text-muted-foreground'>{PRIVACY_NOTICE}</p>
+        {sharedRef ? (
+          <p className='text-sm text-muted-foreground'>
+            {SHARED_PRIVACY_NOTICE}
+          </p>
+        ) : (
+          isSnapshotLinkSupported() && (
+            <p className='text-sm text-muted-foreground'>{PRIVACY_NOTICE}</p>
+          )
         )}
       </div>
       {fallbackText !== null && (
