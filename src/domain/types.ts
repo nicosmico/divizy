@@ -70,6 +70,12 @@ export interface Expense {
   date: string;
   /** ISO timestamp */
   createdAt: string;
+  /**
+   * How many times the expense was edited (absent = 0). A shared group uses it
+   * to notice that someone else changed the expense while a form was open
+   * (ADR 0015). It says nothing about money.
+   */
+  revision?: number;
 }
 
 export interface Payment {
@@ -81,6 +87,8 @@ export interface Payment {
   date: string;
   /** ISO timestamp */
   createdAt: string;
+  /** Same as `Expense.revision`. */
+  revision?: number;
 }
 
 export interface Group {

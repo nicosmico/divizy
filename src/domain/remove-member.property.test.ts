@@ -72,8 +72,16 @@ describe('eliminar un miembro repartiendo su parte (propiedades)', () => {
             ).toBe(true);
             continue;
           }
-          // the amount, payer, date and description do not change
-          expect({ ...kept, split: null }).toEqual({ ...before, split: null });
+          // the amount, payer, date and description do not change; a changed
+          // split bumps the revision (ADR 0015)
+          expect({ ...kept, split: null, revision: null }).toEqual({
+            ...before,
+            split: null,
+            revision: null,
+          });
+          if (kept !== before) {
+            expect(kept.revision).toBe((before.revision ?? 0) + 1);
+          }
           if (!wasIn) {
             expect(kept).toBe(before);
             continue;

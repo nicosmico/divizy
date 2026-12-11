@@ -68,6 +68,7 @@ const expenseSchema = z.object({
   split: splitSchema,
   date: dateString,
   createdAt: isoTimestamp,
+  revision: z.number().int().min(0).optional(),
 });
 
 const paymentSchema = z.object({
@@ -77,6 +78,7 @@ const paymentSchema = z.object({
   amount: z.number(),
   date: dateString,
   createdAt: isoTimestamp,
+  revision: z.number().int().min(0).optional(),
 });
 
 /** Shape of a group plus every domain invariant (see `getGroupIssues`). */

@@ -66,7 +66,7 @@ Cuentas o registro, notificaciones push, foto de la boleta, permisos distintos e
 ### Concurrencia
 
 - Las operaciones con conexión corren en una transacción de Firestore: leer el grupo, aplicar la función del dominio y escribir solo las diferencias (`diffGroup`).
-- Al editar o eliminar un gasto o pago, la transacción compara el `updatedAt` de la entidad con el del momento en que se abrió el formulario. Si cambió, no escribe y el formulario se recarga con «[Viewer o "Alguien"] cambió este gasto mientras lo editabas. Tus cambios no se guardaron.». Con el formulario abierto, el aviso aparece apenas llega el snapshot.
+- Al editar o eliminar un gasto o pago, la transacción compara la `revision` de la entidad con la del momento en que se abrió el formulario. Si cambió, no escribe y el formulario se recarga con «[Viewer o "Alguien"] cambió este gasto mientras lo editabas. Tus cambios no se guardaron.». Con el formulario abierto, el aviso aparece apenas llega el snapshot.
 - El deshacer de hoy (comparación por `updatedAt`) se mantiene y usa la misma transacción.
 
 ### Datos inválidos
@@ -91,7 +91,7 @@ groups/{g}/members/{uid}          { code, role, createdAt, expireAt }
 groups/{g}/changes/{id}           { at, viewerMemberId|null, kind, summary, expireAt }
 ```
 
-- `Expense` y `Payment` suman `updatedAt` (dominio; el documento local se lee con `default(createdAt)` y sigue en v4).
+- `Expense` y `Payment` suman `revision` (opcional, ausente = 0, sube en cada edición). Se eligió un contador y no una hora para no depender del reloj de cada teléfono. El documento local sigue en v4.
 - Los códigos de los links van en `private/links` y no en `groups/{g}`, porque quien solo mira puede leer el grupo y eso le daría el link para editar.
 - El documento debe quedar bajo 1 MiB. Se mide en un test con un grupo de 2.000 gastos de 8 miembros. Si un grupo supera 900 KB, se avisa al agregar.
 
@@ -118,7 +118,7 @@ Cada fila de la traza de la ADR es un test de reglas (`@firebase/rules-unit-test
   - `toSharedDoc` / `fromSharedDoc`;
   - `partitionValidEntities(group)` → `{ group, invalid }`;
   - `Change` y `describeChange`;
-  - y la marca `updatedAt` en las operaciones que editan gastos y pagos.
+  - y la `revision` que suben las operaciones que editan gastos (editar y eliminar un miembro).
 - **Datos** (`src/data/shared/`): puerto `SharedGroupGateway` (`create`, `join`, `subscribe`, `transact`, `addOffline`, `rotateLink`, `leave`, `listChanges`) e implementación `FirestoreSharedGroupGateway`, cargada con `import()` solo al abrir o crear un grupo compartido. También `InMemorySharedGroupGateway` para tests de componentes, con una suite de contrato que corre contra ambas (la de Firestore, con el emulador).
 - **Referencias locales:** `SharedGroupRefRepository` (`divizy.shared`, propia clave) con `{ groupId, code, role }` por grupo. Mis grupos mezcla locales y referencias.
 - **UI:** `useGroupOperation` elige el camino (local o compartido) según el grupo. Las pestañas no cambian. Hay una feature nueva, `src/features/shared/`, con la ruta `/g/:code`, el diálogo «Invitar a editar», los links, el historial, los avisos de conexión e inválidos y «Salir del grupo».
