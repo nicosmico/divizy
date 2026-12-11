@@ -83,6 +83,29 @@ jobs:
           path: playwright-report
           retention-days: 7
 
+  rules:
+    name: Firestore rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # The Firestore emulator runs on Java.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache the Firestore emulator
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npm run test:rules
+
   # The visual job runs inside the official Playwright image of the SAME
   # version as @playwright/test (read from the lockfile): same browser build,
   # same system fonts, so the baseline images match pixel for pixel on every run.
@@ -176,7 +199,7 @@ jobs:
   deploy:
     name: Deploy to Firebase
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, e2e, visual]
+    needs: [check, e2e, visual, rules]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:

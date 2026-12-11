@@ -109,6 +109,10 @@ Determinismo: datos de `e2e/seed.ts`, reloj fijo con `page.clock.setFixedTime` (
 
 **Subir el presupuesto conscientemente:** si el aumento es intencional (una dependencia nueva, una pantalla nueva), corre `npm run build && npm run size -- --write`, revisa el diff de `bundle-budget.json` y explica el aumento en el PR. Antes de subirlo, pregúntate si el código puede cargarse de forma diferida (`React.lazy`) o si hay una alternativa más liviana. La lógica de comparación es una función pura (`scripts/bundle-size-lib.mjs`) con sus tests en `scripts/bundle-size.test.mjs`.
 
+## Reglas de Firestore
+
+`firestore-tests/rules.test.ts` prueba `firestore.rules` contra el emulador de Firestore con `@firebase/rules-unit-testing`: sigue la traza de acceso de la ADR 0015 paso a paso (crear el grupo, entrar con cada link, cambiar un link) y suma los ataques (fichas con otro rol, invites falsificados, leer los códigos sin editar). `npm run test:rules` levanta el emulador con `firebase emulators:exec` (necesita Java 21 o superior) y corre en su propio job de CI. El proyecto es `demo-divizy`: nunca toca el proyecto real.
+
 ## Proyectos de Playwright
 
 `e2e/playwright.config.ts` define `chromium` (desktop), `mobile` (iPhone 13 emulado sobre Chromium) y `mobile-webkit` (iPhone 13 sobre WebKit real). `mobile-webkit` corre en CI (`CI` definida), donde el workflow instala `chromium webkit`. Localmente se omite, porque requiere `npx playwright install webkit`; para incluirlo, `PW_WEBKIT=1 npm run test:e2e`. El test de sin conexión se salta en WebKit (`setOffline` con service worker no es confiable ahí). El proyecto `visual` se describe en "Regresión visual".
@@ -147,6 +151,7 @@ Si corres dos suites E2E a la vez (por ejemplo en dos ramas), cambia el puerto d
 ```bash
 npm test               # unitarios + componentes
 npm run test:coverage  # con cobertura (meta: ≥ 95 % en src/domain)
+npm run test:rules     # reglas de Firestore contra el emulador (Java)
 npm run test:e2e       # Playwright (no incluye el proyecto `visual`, que solo existe con `--project=visual`)
 npm run test:visual    # regresión visual (en CI y en Docker; ver arriba)
 npm run test:visual:update  # regenera las imágenes base
