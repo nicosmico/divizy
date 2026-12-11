@@ -11,13 +11,14 @@ import {
   type NewMemberInput,
   type Result,
 } from '@/domain';
+import { SharedGroupError } from '@/data/shared/shared-group-gateway';
 import { track } from '@/lib/analytics';
 import { groupKeys, viewerKeys } from './query-keys';
 import { useServices } from './services';
 
 /** Failures that are not the user's fault. The hook already showed a toast. */
 export interface InfrastructureError {
-  code: 'save_failed' | 'group_not_found';
+  code: 'save_failed' | 'group_not_found' | 'offline' | 'forbidden';
   message: string;
 }
 
@@ -67,7 +68,31 @@ export function toastUndoable(message: string, result: OperationSuccess) {
 export function isInfrastructureError(
   error: OperationError
 ): error is InfrastructureError {
-  return error.code === 'save_failed' || error.code === 'group_not_found';
+  return (
+    error.code === 'save_failed' ||
+    error.code === 'group_not_found' ||
+    error.code === 'offline' ||
+    error.code === 'forbidden'
+  );
+}
+
+const GROUP_NOT_FOUND: InfrastructureError = {
+  code: 'group_not_found',
+  message: 'Este grupo ya no existe. Vuelve a Mis grupos.',
+};
+
+/** What a failed write to a Shared group means for the person. */
+function sharedFailure(error: unknown): InfrastructureError {
+  if (error instanceof SharedGroupError) {
+    if (error.code === 'not-found') return GROUP_NOT_FOUND;
+    if (error.code === 'permission-denied') {
+      return {
+        code: 'forbidden',
+        message: 'No tienes permiso para editar este grupo.',
+      };
+    }
+  }
+  return { code: 'offline', message: 'Necesitas conexión para editar.' };
 }
 
 /**
@@ -91,11 +116,62 @@ export type GroupOperation = (group: Group) => Result<Group>;
  * screen can never overwrite newer data.
  */
 export function useGroupOperation(groupId: GroupId) {
-  const { repository, now } = useServices();
+  const { repository, sharedRefs, sharedGateway, now } = useServices();
   const queryClient = useQueryClient();
+
+  /**
+   * A Shared group (ADR 0015): the same operation inside a transaction on the
+   * latest remote version. The live subscription brings the result, so there
+   * is nothing to invalidate.
+   */
+  async function runShared(
+    operation: GroupOperation
+  ): Promise<OperationResult> {
+    let domainError: DomainError | null = null;
+    let previous: Group | null = null;
+    let next: Group;
+    try {
+      const gateway = await sharedGateway();
+      const result = await gateway.transact(groupId, (current) => {
+        previous = current;
+        const applied = operation(current);
+        domainError = applied.ok ? null : applied.error;
+        // Unchanged: nothing is written.
+        return applied.ok ? touch(applied.value, now()) : current;
+      });
+      if (domainError) return { ok: false, error: domainError };
+      if (!result.ok || !previous) throw new SharedGroupError('unavailable');
+      next = result.group;
+    } catch (error) {
+      const failure = sharedFailure(error);
+      toast.error(failure.message);
+      return { ok: false, error: failure };
+    }
+    const before: Group = previous;
+    const undo = async (): Promise<boolean> => {
+      try {
+        const gateway = await sharedGateway();
+        const result = await gateway.transact(groupId, () => before, {
+          guard: (latest) => latest.updatedAt === next.updatedAt,
+        });
+        if (!result.ok) {
+          toast.error(UNDO_FAILED_MESSAGE);
+          return false;
+        }
+      } catch (error) {
+        toast.error(sharedFailure(error).message);
+        return false;
+      }
+      toast.success('Cambio deshecho');
+      return true;
+    };
+    return { ok: true, value: next, previous: before, undo };
+  }
 
   const mutation = useMutation({
     mutationFn: async (operation: GroupOperation): Promise<OperationResult> => {
+      const ref = await sharedRefs.get(groupId).catch(() => null);
+      if (ref) return runShared(operation);
       let current: Group | null;
       try {
         current = await repository.get(groupId);
@@ -104,12 +180,8 @@ export function useGroupOperation(groupId: GroupId) {
         return { ok: false, error: SAVE_FAILED };
       }
       if (!current) {
-        const error: InfrastructureError = {
-          code: 'group_not_found',
-          message: 'Este grupo ya no existe. Vuelve a Mis grupos.',
-        };
-        toast.error(error.message);
-        return { ok: false, error };
+        toast.error(GROUP_NOT_FOUND.message);
+        return { ok: false, error: GROUP_NOT_FOUND };
       }
       const result = operation(current);
       if (!result.ok) return result;

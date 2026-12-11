@@ -1,3 +1,4 @@
+import { nanoid } from 'nanoid';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -29,7 +30,7 @@ export interface ContractBackend {
 const T0 = '2026-12-11T10:00:00.000Z';
 const T1 = '2026-12-11T11:00:00.000Z';
 
-function localGroup(): Group {
+function localGroup(id = 'g1'): Group {
   return {
     ...makeGroup({
       members: ['Ana', 'Beto', 'Caro'],
@@ -40,6 +41,7 @@ function localGroup(): Group {
     }),
     createdAt: T0,
     updatedAt: T0,
+    id,
   };
 }
 
@@ -93,12 +95,14 @@ export function describeSharedGroupGatewayContract(
     async function setup() {
       const b = await backend();
       const ana = await b.phone();
-      const { ref, links } = await ana.gateway.create(localGroup());
-      return { b, ana, ref, links, groupId: ref.groupId };
+      const group = localGroup(nanoid());
+      const { ref, links } = await ana.gateway.create(group);
+      return { b, ana, ref, links, group, groupId: ref.groupId };
     }
 
     it('crear sube el grupo y quien lo crea entra con el link para editar', async () => {
-      const { ana, ref, links, groupId } = await setup();
+      const { ana, ref, links, group, groupId } = await setup();
+      expect(groupId).toBe(group.id);
       expect(ref.role).toBe('edit');
       expect(ref.code).toBe(links.editCode);
       expect(links.editCode).toMatch(/^[A-Za-z0-9_-]{16}$/);
@@ -108,9 +112,7 @@ export function describeSharedGroupGatewayContract(
 
       const { state, stop } = follow(ana.gateway, groupId);
       await vi.waitFor(() => expect(state.snapshot).toBeDefined());
-      expect(state.snapshot!.group).toEqual(
-        canonicalOrder({ ...localGroup(), id: groupId })
-      );
+      expect(state.snapshot!.group).toEqual(canonicalOrder(group));
       stop();
     });
 

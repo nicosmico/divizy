@@ -18,6 +18,12 @@ import {
   type SnapshotRepository,
   type ViewerRepository,
 } from '@/data';
+import {
+  InMemorySharedBackend,
+  InMemorySharedGroupRefRepository,
+  type SharedGroupGateway,
+  type SharedGroupRefRepository,
+} from '@/data/shared';
 import type { Group, Snapshot, ViewerChoice } from '@/domain';
 import { createQueryClient } from '@/lib/query-client';
 import { TestProviders } from './test-providers';
@@ -58,6 +64,10 @@ export interface RenderWithProvidersOptions {
   /** Leave the groups and snapshots without a saved choice: the sheet opens. */
   askViewer?: boolean;
   viewerRepository?: ViewerRepository;
+  /** Shared group references on this phone. Default: empty, in memory. */
+  sharedRefRepository?: SharedGroupRefRepository;
+  /** This phone's gateway. Default: a new phone on its own in-memory backend. */
+  sharedGateway?: SharedGroupGateway;
   now?: () => string;
   newId?: () => string;
   queryClient?: QueryClient;
@@ -87,6 +97,13 @@ function resolve(options: RenderWithProvidersOptions) {
     snapshotRepository:
       options.snapshotRepository ??
       new InMemorySnapshotRepository(options.snapshots),
+    sharedRefRepository:
+      options.sharedRefRepository ?? new InMemorySharedGroupRefRepository(),
+    sharedGateway: (() => {
+      const gateway =
+        options.sharedGateway ?? new InMemorySharedBackend().phone();
+      return () => Promise.resolve(gateway);
+    })(),
     queryClient: options.queryClient ?? createQueryClient(),
     now: options.now ?? (() => TEST_NOW),
     newId: options.newId ?? createIdSequence(),
@@ -99,6 +116,7 @@ export interface RenderWithProvidersResult extends RenderResult {
   repository: GroupRepository;
   snapshotRepository: SnapshotRepository;
   viewerRepository: ViewerRepository;
+  sharedRefRepository: SharedGroupRefRepository;
   queryClient: QueryClient;
 }
 
@@ -119,6 +137,7 @@ export function renderWithProviders(
     repository: providers.repository,
     snapshotRepository: providers.snapshotRepository,
     viewerRepository: providers.viewerRepository,
+    sharedRefRepository: providers.sharedRefRepository,
     queryClient: providers.queryClient,
   };
 }

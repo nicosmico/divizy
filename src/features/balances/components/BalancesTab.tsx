@@ -13,6 +13,7 @@ import {
 } from '@/domain';
 import { LazyExplanationPlayer } from '@/features/explanation';
 import { useCurrentGroup, useViewer } from '@/features/groups/data';
+import { InviteToEditButton } from '@/features/shared/InviteToEditButton';
 import { useSnapshotView } from '@/hooks/use-snapshot-view';
 import { cn } from '@/lib/utils';
 import { ShareSummaryButton } from './ShareSummaryButton';
@@ -68,6 +69,7 @@ export function BalancesTab() {
         >
           <StatusHeadline status={status} currency={group.currency} />
           <ShareSummaryButton group={group} snapshot={snapshot} />
+          {!snapshot && <InviteToEditButton group={group} />}
         </Card>
       </section>
       {!settled && <SuggestedTransfers group={group} transfers={transfers} />}
