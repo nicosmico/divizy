@@ -1,4 +1,5 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth, signInAnonymously, type Auth } from 'firebase/auth';
 import {
   collection,
@@ -35,7 +36,8 @@ import {
   type SharedDocPatch,
   type SharedGroupDoc,
 } from '@/domain';
-import { firebaseConfig } from '@/lib/firebase-config';
+import { firebaseConfig, recaptchaSiteKey } from '@/lib/firebase-config';
+import { shouldUseAppCheck } from './app-check';
 import {
   LINK_CODE_LENGTH,
   SHARED_RETENTION_MS,
@@ -466,10 +468,21 @@ export class FirestoreSharedGroupGateway implements SharedGroupGateway {
 
 /**
  * The gateway the app uses: the "divizy" project, with an offline cache that
- * keeps Pending expenses across reloads and tabs.
+ * keeps Pending expenses across reloads and tabs, and App Check on production.
  */
 export function createFirestoreSharedGroupGateway(): FirestoreSharedGroupGateway {
-  const app: FirebaseApp = getApps()[0] ?? initializeApp(firebaseConfig);
+  const existing = getApps()[0];
+  const app: FirebaseApp = existing ?? initializeApp(firebaseConfig);
+  if (
+    !existing &&
+    recaptchaSiteKey &&
+    shouldUseAppCheck(recaptchaSiteKey, window.location.hostname)
+  ) {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(recaptchaSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  }
   const firestore = initializeFirestore(app, {
     ignoreUndefinedProperties: true,
     localCache: persistentLocalCache({
