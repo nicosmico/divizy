@@ -47,3 +47,20 @@ export function formatDateTime(value: string): string {
   if (Number.isNaN(date.getTime())) return value;
   return dateTimeFormatter.format(date).replace(/\./g, '');
 }
+
+/**
+ * How long ago an ISO timestamp was, for the History of changes: `hace un
+ * momento`, `hace 5 min`, `hace 2 h`, `ayer` and, after that, the date.
+ */
+export function formatAgo(value: string, now: string): string {
+  const at = new Date(value).getTime();
+  const reference = new Date(now).getTime();
+  if (Number.isNaN(at) || Number.isNaN(reference)) return value;
+  const minutes = Math.floor((reference - at) / 60_000);
+  if (minutes < 1) return 'hace un momento';
+  if (minutes < 60) return `hace ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `hace ${hours} h`;
+  if (hours < 48) return 'ayer';
+  return formatDate(value);
+}

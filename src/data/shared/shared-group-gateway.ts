@@ -70,9 +70,22 @@ export interface TransactOptions {
    * was opened (its `revision`).
    */
   guard?: (current: Group) => boolean;
-  /** Appended to the History of changes in the same write. */
-  change?: NewSharedChange;
+  /**
+   * Appended to the History of changes in the same write. A function gets the
+   * version read and the result of `op`, so the line can describe what really
+   * changed; `null` records nothing.
+   */
+  change?:
+    NewSharedChange | ((current: Group, next: Group) => NewSharedChange | null);
 }
+
+export interface ChangesPage {
+  limit?: number;
+  before?: string;
+}
+
+/** The History of changes shows this many at a time. */
+export const CHANGES_PAGE_SIZE = 50;
 
 /** An expense or payment added without a connection (Pending expense). */
 export type OfflineEntity =
@@ -119,7 +132,11 @@ export interface SharedGroupGateway {
    * offline and two phones adding at once never overwrite each other. The
    * promise settles when the server confirms; the UI does not wait for it.
    */
-  addOffline(groupId: GroupId, entity: OfflineEntity): Promise<void>;
+  addOffline(
+    groupId: GroupId,
+    entity: OfflineEntity,
+    change?: NewSharedChange
+  ): Promise<void>;
 
   /** The codes of both links. Edit access only. */
   getLinks(groupId: GroupId): Promise<SharedGroupLinks>;
@@ -130,8 +147,11 @@ export interface SharedGroupGateway {
   /** Deletes this phone's member doc. The group and the other members stay. */
   leave(groupId: GroupId): Promise<void>;
 
-  /** The History of changes, newest first. */
-  listChanges(groupId: GroupId): Promise<SharedChange[]>;
+  /**
+   * The History of changes, newest first: `limit` entries (all by default)
+   * older than `before` (an ISO time, the `at` of the last one shown).
+   */
+  listChanges(groupId: GroupId, page?: ChangesPage): Promise<SharedChange[]>;
 }
 
 /** Length of a link code: 16 base64url characters (96 bits). */

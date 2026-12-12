@@ -1,7 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import type { SharedGroupLinks, SharedGroupRef } from '@/data/shared';
+import {
+  CHANGES_PAGE_SIZE,
+  type SharedChange,
+  type SharedGroupLinks,
+  type SharedGroupRef,
+} from '@/data/shared';
 import type { GroupId } from '@/domain';
 import { groupKeys } from './query-keys';
 import { useServices } from './services';
@@ -15,6 +25,8 @@ export const sharedKeys = {
   all: ['shared'] as const,
   refs: () => [...sharedKeys.all, 'refs'] as const,
   links: (groupId: GroupId) => [...sharedKeys.all, 'links', groupId] as const,
+  changes: (groupId: GroupId) =>
+    [...sharedKeys.all, 'changes', groupId] as const,
 };
 
 /** The Shared groups this phone entered, oldest first. */
@@ -159,4 +171,22 @@ export function useConvertToShared() {
     convert: (groupId: GroupId) => mutation.mutateAsync(groupId),
     isPending: mutation.isPending,
   };
+}
+
+/** The History of changes, `CHANGES_PAGE_SIZE` at a time, newest first. */
+export function useSharedChanges(groupId: GroupId, enabled = true) {
+  const { sharedGateway } = useServices();
+  return useInfiniteQuery({
+    queryKey: sharedKeys.changes(groupId),
+    queryFn: async ({ pageParam }) =>
+      (await sharedGateway()).listChanges(groupId, {
+        limit: CHANGES_PAGE_SIZE,
+        before: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last: SharedChange[]) =>
+      last.length < CHANGES_PAGE_SIZE ? undefined : last[last.length - 1]!.at,
+    enabled,
+    retry: false,
+  });
 }
