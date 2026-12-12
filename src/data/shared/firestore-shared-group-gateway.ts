@@ -56,6 +56,9 @@ import {
 /** Timestamps of the document are Firestore timestamps; the domain uses ISO text. */
 const TIME_FIELDS = ['createdAt', 'updatedAt'] as const;
 
+/** Changes per batch when uploading a local group's history. */
+const HISTORY_BATCH_SIZE = 450;
+
 function toTimestamp(iso: string): Timestamp {
   return Timestamp.fromDate(new Date(iso));
 }
@@ -179,7 +182,8 @@ export class FirestoreSharedGroupGateway implements SharedGroupGateway {
   }
 
   create(
-    group: Group
+    group: Group,
+    history: NewSharedChange[] = []
   ): Promise<{ ref: SharedGroupRef; links: SharedGroupLinks }> {
     return mapped(async () => {
       const uid = await this.uid();
@@ -211,6 +215,18 @@ export class FirestoreSharedGroupGateway implements SharedGroupGateway {
       }
       batch.set(doc(this.db, 'groups', groupId, 'private', 'links'), links);
       await batch.commit();
+      // The rules check edit access before the write, so the history goes
+      // once the member doc exists. A batch holds up to 500 writes.
+      for (let i = 0; i < history.length; i += HISTORY_BATCH_SIZE) {
+        const historyBatch = writeBatch(this.db);
+        for (const change of history.slice(i, i + HISTORY_BATCH_SIZE)) {
+          historyBatch.set(
+            doc(collection(this.db, 'groups', groupId, 'changes')),
+            { ...change, at: toTimestamp(change.at), expireAt: expires }
+          );
+        }
+        await historyBatch.commit();
+      }
       return { ref: { groupId, code: links.editCode, role: 'edit' }, links };
     });
   }

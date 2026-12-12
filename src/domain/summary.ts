@@ -13,8 +13,13 @@ function joinNames(names: string[]): string {
 export interface SummaryOptions {
   /** Formatted date of a snapshot: adds "Cuentas al <asOf>" under the title. */
   asOf?: string;
-  /** Read-only link: adds "Ver el detalle: <link>" at the end. */
+  /** Adds "Ver el detalle: <link>" at the end. */
   link?: string;
+  /**
+   * What the link lets people do (default `view`). With `edit` (a Shared
+   * group's link para editar) it ends with "Ver y editar el grupo: <link>".
+   */
+  access?: 'view' | 'edit';
 }
 
 /** WhatsApp-friendly Spanish summary of the group (uses the group's order). */
@@ -76,6 +81,10 @@ export function formatGroupSummary(
       );
     }
   }
-  if (options.link) lines.push('', `Ver el detalle: ${options.link}`);
+  if (options.link) {
+    const label =
+      options.access === 'edit' ? 'Ver y editar el grupo' : 'Ver el detalle';
+    lines.push('', `${label}: ${options.link}`);
+  }
   return lines.join('\n');
 }

@@ -59,9 +59,7 @@ describe('Invitar a editar', () => {
       .spyOn(navigator.clipboard, 'writeText')
       .mockResolvedValue(undefined);
 
-    await user.click(
-      await screen.findByRole('button', { name: /Invitar a editar/ })
-    );
+    await openMenuItem(user, /Invitar a editar/);
     const confirm = await screen.findByRole('dialog', {
       name: 'Invitar a editar',
     });
@@ -71,7 +69,7 @@ describe('Invitar a editar', () => {
     );
 
     const done = await screen.findByRole('dialog', {
-      name: 'Grupo compartido',
+      name: 'Links del grupo',
     });
     const links = await phone.getLinks('g1');
     await user.click(
@@ -146,16 +144,6 @@ describe('Invitar a editar', () => {
     expect(await screen.findByText(CONVERT_FAILED_MESSAGE)).toBeVisible();
     expect(await repository.get('g1')).toEqual(group);
     expect(await sharedRefRepository.list()).toEqual([]);
-  });
-
-  it('también está junto a «Compartir resumen» en Saldos', async () => {
-    renderWithProviders(undefined, {
-      route: '/groups/g1/balances',
-      groups: [group],
-    });
-    expect(
-      await screen.findByRole('button', { name: /Invitar a editar/ })
-    ).toBeVisible();
   });
 
   it('sin la bandera no aparece', async () => {
@@ -244,34 +232,6 @@ describe('Un grupo compartido', () => {
     );
   });
 
-  it('el resumen lleva el link para ver', async () => {
-    const { phone, links, sharedRefRepository } = await sharedSetup('edit');
-    const { user } = renderWithProviders(undefined, {
-      route: '/groups/g1/balances',
-      sharedGateway: phone,
-      sharedRefRepository,
-      viewers: { 'group:g1': { none: true } },
-    });
-    const copied = vi
-      .spyOn(navigator.clipboard, 'writeText')
-      .mockResolvedValue(undefined);
-    // Waits for the codes to arrive before sharing.
-    await waitFor(async () =>
-      expect(await phone.getLinks('g1')).toEqual(links)
-    );
-    await user.click(
-      await screen.findByRole('button', { name: 'Copiar resumen' })
-    );
-    await waitFor(() =>
-      expect(copied).toHaveBeenLastCalledWith(
-        expect.stringContaining(`/g/${links.viewCode}`)
-      )
-    );
-    expect(
-      screen.queryByRole('button', { name: /Invitar a editar/ })
-    ).toBeNull();
-  });
-
   it('editarlo pasa por el servidor y se ve en vivo', async () => {
     const { backend, phone, sharedRefRepository } = await sharedSetup('edit');
     const { user } = renderWithProviders(undefined, {
@@ -321,5 +281,49 @@ describe('Un grupo compartido', () => {
       await screen.findByText('No tienes permiso para editar este grupo.')
     ).toBeVisible();
     expect(backend.groups.get('g1')?.doc.name).toBe('Viaje al sur');
+  });
+
+  it('el historial trae lo hecho antes de compartir, a nombre de quien invita', async () => {
+    const backend = new InMemorySharedBackend();
+    const local = makeGroup({
+      members: ['Ana', 'Beto'],
+      expenses: [
+        {
+          description: 'Pan',
+          amount: 3000,
+          payer: 'Ana',
+          among: ['Ana', 'Beto'],
+          createdAt: '2026-01-02T12:00:00.000Z',
+        },
+      ],
+      name: 'Viaje al sur',
+    });
+    const { user } = renderWithProviders(undefined, {
+      route: '/groups/g1/expenses',
+      groups: [local],
+      viewers: { 'group:g1': { memberId: 'Ana' } },
+      sharedGateway: backend.phone(),
+    });
+
+    await openMenuItem(user, /Invitar a editar/);
+    const confirm = await screen.findByRole('dialog', {
+      name: 'Invitar a editar',
+    });
+    await user.click(
+      within(confirm).getByRole('button', { name: 'Invitar a editar' })
+    );
+    await screen.findByRole('dialog', { name: /compartido|Links/ });
+    await user.keyboard('{Escape}');
+
+    await openMenuItem(user, /Historial de cambios/);
+    const history = await screen.findByRole('dialog', {
+      name: 'Historial de cambios',
+    });
+    const lines = (await within(history).findAllByRole('listitem')).map(
+      (li) => li.textContent
+    );
+    expect(lines.join('\n')).toMatch(/Ana invitó a editar el grupo/);
+    expect(lines.join('\n')).toMatch(/Ana agregó Pan \$3\.000/);
+    expect(lines.join('\n')).toMatch(/Ana creó el grupo con Ana y Beto/);
   });
 });

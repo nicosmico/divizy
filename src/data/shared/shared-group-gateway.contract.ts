@@ -445,6 +445,43 @@ export function describeSharedGroupGatewayContract(
       expect(rest[0]!.summary).toMatch(/→/);
     });
 
+    it('crear puede subir el historial previo del grupo local', async () => {
+      const b = await backend();
+      const ana = await b.phone();
+      const group = localGroup(nanoid());
+      const history = [
+        {
+          at: T0,
+          viewerMemberId: 'Ana',
+          kind: 'group_created',
+          summary: 'creó',
+        },
+        {
+          at: T1,
+          viewerMemberId: 'Ana',
+          kind: 'group_shared',
+          summary: 'invitó',
+        },
+      ];
+      const { ref } = await ana.gateway.create(group, history);
+
+      const changes = await ana.gateway.listChanges(ref.groupId);
+      expect(changes).toMatchObject([
+        {
+          at: T1,
+          viewerMemberId: 'Ana',
+          kind: 'group_shared',
+          summary: 'invitó',
+        },
+        {
+          at: T0,
+          viewerMemberId: 'Ana',
+          kind: 'group_created',
+          summary: 'creó',
+        },
+      ]);
+    });
+
     it('un alta sin leer guarda su cambio en la misma escritura', async () => {
       const { ana, groupId } = await setup();
       await ana.gateway.addOffline(

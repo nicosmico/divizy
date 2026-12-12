@@ -11,6 +11,7 @@ import {
   renderWithProviders,
   type RenderWithProvidersResult,
 } from '@/test/render-with-providers';
+import { ADD_WAIT_MS } from '@/features/groups/data';
 import { OFFLINE_NOTICE } from './SharedStatusNotices';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), captureError: vi.fn() }));
@@ -54,7 +55,7 @@ afterEach(() => {
 });
 
 describe('Grupo compartido sin conexión', () => {
-  it('avisa, deja agregar un gasto con reloj y lo sube al volver la señal', async () => {
+  it('avisa, deja agregar un gasto marcado como pendiente y lo sube al volver la señal', async () => {
     const { backend, phone, user } = await setup();
 
     act(() => phone.setOnline(false));
@@ -62,7 +63,9 @@ describe('Grupo compartido sin conexión', () => {
 
     await addExpense(user, 'Pizza');
     expect(await screen.findByText('Pizza')).toBeVisible();
-    expect(screen.getByRole('img', { name: 'Por subir' })).toBeVisible();
+    expect(
+      screen.getByRole('img', { name: 'Pendiente de subir' })
+    ).toBeVisible();
     expect(backend.groups.get('g1')?.doc.expenses.nuevo).toBeUndefined();
 
     act(() => phone.setOnline(true));
@@ -71,7 +74,7 @@ describe('Grupo compartido sin conexión', () => {
     );
     await waitFor(() =>
       expect(
-        screen.queryByRole('img', { name: 'Por subir' })
+        screen.queryByRole('img', { name: 'Pendiente de subir' })
       ).not.toBeInTheDocument()
     );
     expect(backend.groups.get('g1')?.doc.expenses.nuevo).toMatchObject({
@@ -172,5 +175,34 @@ describe('Grupo compartido sin conexión', () => {
         name: 'Cambios que no se pudieron guardar',
       })
     ).not.toBeInTheDocument();
+  });
+
+  it('si la señal se corta con el formulario abierto y la app aún no lo nota, Guardar no se queda pegado', async () => {
+    const { phone, user } = await setup();
+    // The connection dropped but nothing has noticed yet: a transaction
+    // would wait for the server forever.
+    vi.spyOn(phone, 'transact').mockReturnValue(new Promise(() => {}));
+
+    await addExpense(user, 'Pizza');
+
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByRole('dialog', { name: 'Nuevo gasto' })
+        ).not.toBeInTheDocument(),
+      { timeout: ADD_WAIT_MS + 2000 }
+    );
+    expect(await screen.findByText('Pizza')).toBeVisible();
+  });
+
+  it('si el teléfono ya sabe que no hay señal, agrega como pendiente al tiro', async () => {
+    const { phone, user } = await setup();
+    const transact = vi.spyOn(phone, 'transact');
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+
+    await addExpense(user, 'Pizza');
+
+    expect(await screen.findByText('Pizza')).toBeVisible();
+    expect(transact).not.toHaveBeenCalled();
   });
 });

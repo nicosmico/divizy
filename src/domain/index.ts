@@ -172,6 +172,8 @@ export {
 export { revisionOf } from './revision';
 export {
   changeSentence,
+  historyBeforeSharing,
+  type DatedChange,
   describeChange,
   linksRotatedChange,
   type ChangeDescription,

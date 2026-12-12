@@ -1,5 +1,6 @@
 export { useGroup, useGroups, type UseGroupResult } from './queries';
 export {
+  ADD_WAIT_MS,
   isInfrastructureError,
   toastUndoable,
   UNDO_DURATION_MS,
@@ -30,6 +31,7 @@ export {
   type SharedLive,
 } from './current-shared';
 export {
+  CONVERT_FAILED_MESSAGE,
   sharedConnection,
   sharedKeys,
   sharedLinkUrl,

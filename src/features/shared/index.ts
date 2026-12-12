@@ -5,7 +5,6 @@ export {
 } from './InviteToEditDialog';
 export { SharedLinksDialog } from './SharedLinksDialog';
 export { ShareLinkButton } from './ShareLinkButton';
-export { InviteToEditButton } from './InviteToEditButton';
 export {
   FIRST_OPEN_OFFLINE_MESSAGE,
   JoinSharedPage,
