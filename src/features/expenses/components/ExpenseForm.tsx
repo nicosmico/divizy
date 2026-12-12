@@ -32,6 +32,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
   previewBalanceChange,
   removeExpense,
+  revisionOf,
   updateExpense,
   type BalanceChange,
   type Expense,
@@ -124,6 +125,24 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
   // Closed after the first submit: a double click can never save twice (finding 2).
   const submitted = useRef(false);
   const [formError, setFormError] = useState<string>();
+  // Concurrency (spec, ADR 0015): the revision the form shows. When the live
+  // group brings another one, someone else changed or deleted the expense.
+  // Only for an expense that was in the group when the form opened (Revisar
+  // opens one that is not).
+  const [tracked] = useState(
+    () => !!expense && group.expenses.some((e) => e.id === expense.id)
+  );
+  const live = expense
+    ? group.expenses.find((e) => e.id === expense.id)
+    : undefined;
+  const liveRevision = live ? revisionOf(live) : null;
+  const [shownRevision, setShownRevision] = useState<number | null>(() =>
+    expense ? revisionOf(expense) : null
+  );
+  const [conflict, setConflict] = useState<{
+    message: string;
+    reload: Expense | null;
+  } | null>(null);
   // Set when the change touches an expense already covered by payments.
   const [warning, setWarning] = useState<{
     kind: CoveredChangeKind;
@@ -151,11 +170,29 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
     handleSubmit,
     setValue,
     trigger,
+    reset,
     formState: { errors, isSubmitted },
   } = useForm<ExpenseFormValues>({
     defaultValues: initialValues(group, expense),
     resolver,
   });
+
+  // Someone else saved first (adjusting state while rendering): reload the
+  // form with their version and say so, even before Guardar is pressed.
+  if (tracked && !operation.isPending && liveRevision !== shownRevision) {
+    setShownRevision(liveRevision);
+    setConflict({
+      message: live
+        ? 'Alguien cambió este gasto mientras lo editabas. Tus cambios no se guardaron.'
+        : 'Alguien eliminó este gasto mientras lo editabas.',
+      reload: live ?? null,
+    });
+  }
+  useEffect(() => {
+    if (conflict?.reload) reset(initialValues(group, conflict.reload));
+    // Only when a new conflict arrives, not on every change of the group.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conflict]);
 
   const values = useWatch({ control });
   const splitTypeField = useController({ control, name: 'splitType' }).field;
@@ -294,9 +331,14 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
         expense
           ? updateExpense(g, expense.id, fields)
           : addExpense(g, { ...fields, id: newExpenseId, createdAt: now() }),
-      { offlineAdd: !expense }
+      { offlineAdd: !expense, guard: guardRevision() }
     );
     if (result.ok) {
+      if (expense) {
+        const saved = result.value.expenses.find((e) => e.id === expense.id);
+        // Our own save bumps the revision: it is not a conflict.
+        setShownRevision(saved ? revisionOf(saved) : null);
+      }
       if (!expense) {
         track('expense_added', {
           split_mode: fields.split.type,
@@ -313,6 +355,16 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
       setFormError(result.error.message);
   }
 
+  /** Writes only if the expense still has the revision this form shows. */
+  function guardRevision() {
+    if (!expense || !tracked) return undefined;
+    const opened = shownRevision;
+    return (current: Group) => {
+      const latest = current.expenses.find((e) => e.id === expense.id);
+      return !!latest && revisionOf(latest) === opened;
+    };
+  }
+
   function requestDelete() {
     if (!expense) return;
     const changes = coveredChanges((g) => removeExpense(g, expense.id));
@@ -325,8 +377,11 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
   async function deleteExpense() {
     if (!expense || submitted.current) return;
     submitted.current = true;
-    const result = await operation.run((g) => removeExpense(g, expense.id));
+    const result = await operation.run((g) => removeExpense(g, expense.id), {
+      guard: guardRevision(),
+    });
     if (result.ok) {
+      setShownRevision(null);
       toastUndoable('Gasto eliminado', result);
       onDone();
       return;
@@ -339,7 +394,8 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
 
   const busy = operation.isPending;
   // Offline in a Shared group only adding works (spec, "Sin conexión").
-  const blocked = Boolean(expense) && needsConnection;
+  const gone = !!conflict && !conflict.reload;
+  const blocked = (Boolean(expense) && needsConnection) || gone;
   const blockedHintId = useId();
 
   return (
@@ -568,12 +624,17 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
           {(c) => <Input {...c} type='date' {...register('date')} />}
         </FormField>
 
+        {conflict && (
+          <p role='alert' className='text-sm text-negative'>
+            {conflict.message}
+          </p>
+        )}
         {formError && (
           <p role='alert' className='text-sm text-negative'>
             {formError}
           </p>
         )}
-        {blocked && (
+        {blocked && !gone && (
           <p id={blockedHintId} className='text-sm text-muted-foreground'>
             {NEEDS_CONNECTION_MESSAGE}.
           </p>
@@ -585,7 +646,7 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
               type='button'
               variant='ghost'
               disabled={busy || blocked}
-              aria-describedby={blocked ? blockedHintId : undefined}
+              aria-describedby={blocked && !gone ? blockedHintId : undefined}
               className='order-last col-span-2 text-negative hover:text-negative md:order-none md:col-span-1 md:mr-auto'
               onClick={requestDelete}
             >
@@ -598,7 +659,7 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
           <Button
             type='submit'
             disabled={busy || blocked}
-            aria-describedby={blocked ? blockedHintId : undefined}
+            aria-describedby={blocked && !gone ? blockedHintId : undefined}
           >
             Guardar
           </Button>

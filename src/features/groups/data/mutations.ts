@@ -21,7 +21,8 @@ import { useServices } from './services';
 
 /** Failures that are not the user's fault. The hook already showed a toast. */
 export interface InfrastructureError {
-  code: 'save_failed' | 'group_not_found' | 'offline' | 'forbidden';
+  code:
+    'save_failed' | 'group_not_found' | 'offline' | 'forbidden' | 'conflict';
   message: string;
 }
 
@@ -75,7 +76,8 @@ export function isInfrastructureError(
     error.code === 'save_failed' ||
     error.code === 'group_not_found' ||
     error.code === 'offline' ||
-    error.code === 'forbidden'
+    error.code === 'forbidden' ||
+    error.code === 'conflict'
   );
 }
 
@@ -123,7 +125,23 @@ function addedEntity(prev: Group, next: Group): OfflineEntity | null {
     : { kind: 'payment', payment: newPayments[0]! };
 }
 
+/**
+ * `guard` refused the latest version: someone else changed it first. No toast:
+ * the form says it (spec, "Concurrencia").
+ */
+export const CONFLICT: InfrastructureError = {
+  code: 'conflict',
+  message:
+    'Alguien cambió este gasto mientras lo editabas. Tus cambios no se guardaron.',
+};
+
 export interface RunOptions {
+  /**
+   * Checked in a Shared group against the latest version, inside the
+   * transaction; `false` writes nothing and resolves with `CONFLICT`. Used
+   * with the `revision` an expense had when its form opened.
+   */
+  guard?: (current: Group) => boolean;
   /**
    * The operation only adds one expense or payment: in a Shared group without
    * a connection it is written with `addOffline` and shows as a Pending
@@ -205,15 +223,20 @@ export function useGroupOperation(groupId: GroupId) {
     let next: Group;
     try {
       const gateway = await sharedGateway();
-      const result = await gateway.transact(groupId, (current) => {
-        previous = current;
-        const applied = operation(current);
-        domainError = applied.ok ? null : applied.error;
-        // Unchanged: nothing is written.
-        return applied.ok ? touch(applied.value, now()) : current;
-      });
+      const result = await gateway.transact(
+        groupId,
+        (current) => {
+          previous = current;
+          const applied = operation(current);
+          domainError = applied.ok ? null : applied.error;
+          // Unchanged: nothing is written.
+          return applied.ok ? touch(applied.value, now()) : current;
+        },
+        { guard: options.guard }
+      );
+      if (!result.ok) return { ok: false, error: CONFLICT };
       if (domainError) return { ok: false, error: domainError };
-      if (!result.ok || !previous) throw new SharedGroupError('unavailable');
+      if (!previous) throw new SharedGroupError('unavailable');
       next = result.group;
     } catch (error) {
       if (isOutage(error)) {
