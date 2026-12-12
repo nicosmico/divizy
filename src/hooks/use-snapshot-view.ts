@@ -15,7 +15,14 @@ export function useSnapshotView(): Snapshot | null {
   return useContext(SnapshotViewContext);
 }
 
-/** `true` while the screen is the read-only view of a snapshot. */
+/** `true` inside a Shared group opened with its link para ver (ADR 0015). */
+export const ReadOnlyContext = createContext(false);
+
+/**
+ * `true` while the screen cannot edit: the view of a snapshot, or a Shared
+ * group opened with its link para ver.
+ */
 export function useReadOnly(): boolean {
-  return useSnapshotView() !== null;
+  const viewOnly = useContext(ReadOnlyContext);
+  return useSnapshotView() !== null || viewOnly;
 }

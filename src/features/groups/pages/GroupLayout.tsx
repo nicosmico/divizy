@@ -7,7 +7,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Suspense, useState } from 'react';
-import { Outlet, useParams } from 'react-router';
+import { Navigate, Outlet, useLocation, useParams } from 'react-router';
 
 import { PageFallback } from '@/components/page-fallback';
 import { TabNav } from '@/components/tab-nav';
@@ -21,13 +21,30 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { EntityIcon } from '@/features/icons';
 import { ViewerSheet } from '@/features/members';
+import { CopySnapshotButton } from '@/features/share/components/CopySnapshotButton';
+import { ViewingAs } from '@/features/share/components/ViewingAs';
+import { ReadOnlyContext } from '@/hooks/use-snapshot-view';
+import { createSnapshot } from '@/domain';
 import { InviteToEditDialog } from '@/features/shared/InviteToEditDialog';
 import { SharedLinksDialog } from '@/features/shared/SharedLinksDialog';
 import { sharedGroupsEnabled } from '@/lib/flags';
 import { DeleteGroupDialog } from '../components/DeleteGroupDialog';
 import { GroupNotFound } from '../components/GroupNotFound';
 import { EditGroupDialog } from '../components/EditGroupDialog';
-import { CurrentSharedContext, useGroup, ViewerProvider } from '../data';
+import {
+  CurrentSharedContext,
+  useGroup,
+  useServices,
+  ViewerProvider,
+} from '../data';
+
+const VIEW_ONLY_COPY_NOTICE =
+  'Se crea un grupo nuevo en tu teléfono con los gastos y pagos de ahora. Es una copia aparte: lo que cambies no le llega al grupo compartido, y lo que cambie el grupo no aparece en tu copia.';
+
+const VIEW_ONLY_TABS = [
+  { to: 'expenses', label: 'Gastos' },
+  { to: 'balances', label: 'Saldos' },
+];
 
 const TABS = [
   { to: 'expenses', label: 'Gastos' },
@@ -39,6 +56,8 @@ const TABS = [
 export function GroupLayout() {
   const { groupId = '' } = useParams();
   const { data: group, isPending, shared } = useGroup(groupId);
+  const { now } = useServices();
+  const { pathname } = useLocation();
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [inviting, setInviting] = useState(false);
@@ -57,100 +76,123 @@ export function GroupLayout() {
 
   const ref = shared?.ref ?? null;
   const canInvite = !ref && sharedGroupsEnabled();
+  // Opened with the link para ver: the read-only mode of snapshots.
+  const viewOnly = ref?.role === 'view';
+  if (viewOnly && pathname.endsWith('/members')) {
+    return <Navigate to={`/groups/${group.id}/expenses`} replace />;
+  }
 
   return (
     <CurrentSharedContext.Provider value={ref}>
-      <ViewerProvider
-        key={group.id}
-        scope={{ kind: 'group', id: group.id }}
-        members={group.members}
-      >
-        <div className='grid grid-cols-[minmax(0,1fr)] gap-4'>
-          <div className='flex items-center justify-between gap-2'>
-            <div className='flex min-w-0 items-center gap-3'>
-              <EntityIcon text={group.name} kind='group' size='header' />
-              <h1 className='min-w-0 text-2xl font-bold tracking-tight break-words'>
-                {group.name}
-              </h1>
-              {ref && (
-                <Users
-                  role='img'
-                  aria-label='Grupo compartido'
-                  className='size-5 shrink-0 text-muted-foreground'
-                />
+      <ReadOnlyContext.Provider value={viewOnly}>
+        <ViewerProvider
+          key={group.id}
+          scope={{ kind: 'group', id: group.id }}
+          members={group.members}
+        >
+          <div className='grid grid-cols-[minmax(0,1fr)] gap-4'>
+            <div className='flex items-center justify-between gap-2'>
+              <div className='flex min-w-0 items-center gap-3'>
+                <EntityIcon text={group.name} kind='group' size='header' />
+                <h1 className='min-w-0 text-2xl font-bold tracking-tight break-words'>
+                  {group.name}
+                </h1>
+                {ref && (
+                  <Users
+                    role='img'
+                    aria-label='Grupo compartido'
+                    className='size-5 shrink-0 text-muted-foreground'
+                  />
+                )}
+              </div>
+              {!viewOnly && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      aria-label='Opciones del grupo'
+                      className='-mr-2 shrink-0'
+                    >
+                      <EllipsisVertical />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align='end'>
+                    <DropdownMenuItem onSelect={() => setRenaming(true)}>
+                      <Pencil /> Editar grupo
+                    </DropdownMenuItem>
+                    {canInvite && (
+                      <DropdownMenuItem onSelect={() => setInviting(true)}>
+                        <UserPlus /> Invitar a editar
+                      </DropdownMenuItem>
+                    )}
+                    {ref?.role === 'edit' && (
+                      <DropdownMenuItem onSelect={() => setShowingLinks(true)}>
+                        <Link2 /> Compartir links
+                      </DropdownMenuItem>
+                    )}
+                    {!ref && (
+                      <DropdownMenuItem
+                        variant='destructive'
+                        onSelect={() => setDeleting(true)}
+                      >
+                        <Trash2 /> Eliminar grupo
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  aria-label='Opciones del grupo'
-                  className='-mr-2 shrink-0'
-                >
-                  <EllipsisVertical />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align='end'>
-                <DropdownMenuItem onSelect={() => setRenaming(true)}>
-                  <Pencil /> Editar grupo
-                </DropdownMenuItem>
-                {canInvite && (
-                  <DropdownMenuItem onSelect={() => setInviting(true)}>
-                    <UserPlus /> Invitar a editar
-                  </DropdownMenuItem>
-                )}
-                {ref?.role === 'edit' && (
-                  <DropdownMenuItem onSelect={() => setShowingLinks(true)}>
-                    <Link2 /> Compartir links
-                  </DropdownMenuItem>
-                )}
-                {!ref && (
-                  <DropdownMenuItem
-                    variant='destructive'
-                    onSelect={() => setDeleting(true)}
-                  >
-                    <Trash2 /> Eliminar grupo
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+
+            {viewOnly && <ViewingAs />}
+
+            <TabNav tabs={viewOnly ? VIEW_ONLY_TABS : TABS} />
+
+            <Suspense fallback={<PageFallback />}>
+              <Outlet context={group} />
+            </Suspense>
+
+            {viewOnly && (
+              <section
+                aria-label='Acciones del grupo'
+                className='mt-4 flex flex-col gap-3 border-t border-border/60 pt-6'
+              >
+                <CopySnapshotButton
+                  snapshot={createSnapshot(group, now())}
+                  description={VIEW_ONLY_COPY_NOTICE}
+                />
+              </section>
+            )}
+
+            <EditGroupDialog
+              group={group}
+              open={renaming}
+              onOpenChange={setRenaming}
+            />
+            <DeleteGroupDialog
+              group={group}
+              open={deleting}
+              onOpenChange={setDeleting}
+            />
+            {canInvite && (
+              <InviteToEditDialog
+                group={group}
+                open={inviting}
+                onOpenChange={setInviting}
+                onShared={() => setShowingLinks(true)}
+              />
+            )}
+            {ref?.role === 'edit' && (
+              <SharedLinksDialog
+                group={group}
+                open={showingLinks}
+                onOpenChange={setShowingLinks}
+              />
+            )}
+            <ViewerSheet />
           </div>
-
-          <TabNav tabs={TABS} />
-
-          <Suspense fallback={<PageFallback />}>
-            <Outlet context={group} />
-          </Suspense>
-
-          <EditGroupDialog
-            group={group}
-            open={renaming}
-            onOpenChange={setRenaming}
-          />
-          <DeleteGroupDialog
-            group={group}
-            open={deleting}
-            onOpenChange={setDeleting}
-          />
-          {canInvite && (
-            <InviteToEditDialog
-              group={group}
-              open={inviting}
-              onOpenChange={setInviting}
-              onShared={() => setShowingLinks(true)}
-            />
-          )}
-          {ref?.role === 'edit' && (
-            <SharedLinksDialog
-              group={group}
-              open={showingLinks}
-              onOpenChange={setShowingLinks}
-            />
-          )}
-          <ViewerSheet />
-        </div>
-      </ViewerProvider>
+        </ViewerProvider>
+      </ReadOnlyContext.Provider>
     </CurrentSharedContext.Provider>
   );
 }

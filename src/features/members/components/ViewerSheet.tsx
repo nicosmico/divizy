@@ -3,7 +3,10 @@ import {
   ResponsiveDialogFooter,
 } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
-import { useViewer } from '@/features/groups/data';
+import { useNavigate } from 'react-router';
+
+import { useCurrentShared, useViewer } from '@/features/groups/data';
+import { ADD_ME_PARAM } from './AddMemberForm';
 import { MemberAvatar } from './MemberAvatar';
 
 /**
@@ -16,10 +19,15 @@ import { MemberAvatar } from './MemberAvatar';
  *   "Solo estoy mirando" in a snapshot) saves "none": it is not asked again.
  * - Closing it any other way (X, Escape, swipe) saves nothing: it only skips
  *   this visit and asks again the next time the screen is opened.
+ * - In a Shared group you can edit, «No estoy en la lista, agregarme» opens
+ *   Miembros with the name field ready; the new member becomes the Viewer.
  */
 export function ViewerSheet() {
   const { scope, members, sheetOpen, closeSheet, choose, skip } = useViewer();
+  const shared = useCurrentShared();
+  const navigate = useNavigate();
   if (!scope) return null;
+  const canAddMe = scope.kind === 'group' && shared?.role === 'edit';
   return (
     <ResponsiveDialog
       open={sheetOpen}
@@ -49,6 +57,17 @@ export function ViewerSheet() {
           ))}
         </ul>
         <ResponsiveDialogFooter className='pt-0'>
+          {canAddMe && (
+            <Button
+              variant='secondary'
+              onClick={() => {
+                closeSheet();
+                void navigate(`/groups/${scope.id}/members?${ADD_ME_PARAM}=1`);
+              }}
+            >
+              No estoy en la lista, agregarme
+            </Button>
+          )}
           <Button variant='outline' onClick={() => void skip()}>
             {scope.kind === 'snapshot'
               ? 'Solo estoy mirando'

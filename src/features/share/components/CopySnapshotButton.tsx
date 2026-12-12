@@ -16,7 +16,17 @@ import { useCopySnapshot } from '../data/copy-snapshot';
  * 0013). It asks first, because the copy is a separate group: nothing flows
  * between it and the snapshot in either direction.
  */
-export function CopySnapshotButton({ snapshot }: { snapshot: Snapshot }) {
+const SNAPSHOT_COPY_NOTICE =
+  'Se crea un grupo nuevo en tu teléfono con los gastos y pagos de esta captura. Es una copia aparte: lo que cambies no le llega a quien te compartió el link, y lo que cambie esa persona no aparece en tu copia.';
+
+export function CopySnapshotButton({
+  snapshot,
+  description = SNAPSHOT_COPY_NOTICE,
+}: {
+  snapshot: Snapshot;
+  /** What the confirmation explains (the default speaks of a capture). */
+  description?: string;
+}) {
   const [open, setOpen] = useState(false);
   const { copy, isPending } = useCopySnapshot();
   const navigate = useNavigate();
@@ -38,7 +48,7 @@ export function CopySnapshotButton({ snapshot }: { snapshot: Snapshot }) {
         open={open}
         onOpenChange={setOpen}
         title='¿Hacer una copia editable?'
-        description='Se crea un grupo nuevo en tu teléfono con los gastos y pagos de esta captura. Es una copia aparte: lo que cambies no le llega a quien te compartió el link, y lo que cambie esa persona no aparece en tu copia.'
+        description={description}
       >
         <ResponsiveDialogFooter>
           <Button
