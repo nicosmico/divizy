@@ -325,7 +325,15 @@ export function describeSharedGroupGatewayContract(
       const beto = await b.phone();
       await beto.gateway.join(links.editCode);
 
-      const rotated = await ana.gateway.rotateLink(groupId, 'edit');
+      const rotated = await ana.gateway.rotateLink(groupId, 'edit', {
+        at: T1,
+        viewerMemberId: 'Ana',
+        kind: 'links_rotated',
+        summary: 'cambió el link para editar',
+      });
+      expect(await ana.gateway.listChanges(groupId)).toMatchObject([
+        { summary: 'cambió el link para editar' },
+      ]);
       expect(rotated.viewCode).toBe(links.viewCode);
       expect(rotated.editCode).not.toBe(links.editCode);
       expect(await ana.gateway.getLinks(groupId)).toEqual(rotated);

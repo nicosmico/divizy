@@ -244,7 +244,8 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
 
   async rotateLink(
     groupId: GroupId,
-    role: SharedRole
+    role: SharedRole,
+    change?: NewSharedChange
   ): Promise<SharedGroupLinks> {
     this.requireOnline();
     const stored = this.requireEditor(groupId);
@@ -253,6 +254,7 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
     const code = newCode();
     this.backend.invites.set(code, { groupId, role });
     stored.links = { ...stored.links, [key]: code };
+    if (change) stored.changes.push({ id: nanoid(), ...clone(change) });
     this.backend.notify();
     return { ...stored.links };
   }

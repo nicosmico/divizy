@@ -35,6 +35,8 @@ export {
   sharedLinkUrl,
   useOnline,
   useConvertToShared,
+  useLeaveShared,
+  useRotateLink,
   useSharedChanges,
   useSharedGroupState,
   useSharedLinks,

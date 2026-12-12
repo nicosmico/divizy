@@ -142,7 +142,11 @@ export interface SharedGroupGateway {
   getLinks(groupId: GroupId): Promise<SharedGroupLinks>;
 
   /** Replaces a link's code. The old one stops letting anyone in; members already in stay. */
-  rotateLink(groupId: GroupId, role: SharedRole): Promise<SharedGroupLinks>;
+  rotateLink(
+    groupId: GroupId,
+    role: SharedRole,
+    change?: NewSharedChange
+  ): Promise<SharedGroupLinks>;
 
   /** Deletes this phone's member doc. The group and the other members stay. */
   leave(groupId: GroupId): Promise<void>;
