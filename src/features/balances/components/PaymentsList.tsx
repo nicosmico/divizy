@@ -14,6 +14,7 @@ import {
   isInfrastructureError,
   toastUndoable,
   useGroupOperation,
+  useNeedsConnection,
 } from '@/features/groups/data';
 import { useReadOnly } from '@/hooks/use-snapshot-view';
 import { formatDate } from '@/lib/dates';
@@ -31,6 +32,7 @@ function sortPayments(payments: readonly Payment[]): Payment[] {
 export function PaymentsList({ group }: { group: Group }) {
   const readOnly = useReadOnly();
   const operation = useGroupOperation(group.id);
+  const needsConnection = useNeedsConnection();
   const removing = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const nameOf = (id: string) =>
@@ -80,7 +82,7 @@ export function PaymentsList({ group }: { group: Group }) {
                   variant='ghost'
                   size='icon'
                   aria-label={`Eliminar pago de ${nameOf(payment.fromId)} a ${nameOf(payment.toId)}`}
-                  disabled={operation.isPending}
+                  disabled={operation.isPending || needsConnection}
                   onClick={() => void remove(payment)}
                 >
                   <Trash2 />

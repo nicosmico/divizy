@@ -16,6 +16,7 @@ import {
 import {
   isInfrastructureError,
   useGroupOperation,
+  useNeedsConnection,
   useServices,
   useViewer,
 } from '@/features/groups/data';
@@ -32,6 +33,7 @@ export function AddMemberForm({ group }: { group: Group }) {
   // shows it (a Shared group's snapshot can arrive after the write resolves).
   const [pendingViewer, setPendingViewer] = useState<string | null>(null);
   const operation = useGroupOperation(group.id);
+  const needsConnection = useNeedsConnection();
   const {
     register,
     control,
@@ -98,7 +100,7 @@ export function AddMemberForm({ group }: { group: Group }) {
             <Button
               type='submit'
               variant='secondary'
-              disabled={operation.isPending}
+              disabled={operation.isPending || needsConnection}
               className='shrink-0'
             >
               <Plus /> Agregar

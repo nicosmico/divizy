@@ -117,8 +117,9 @@ function toSharedError(error: unknown): unknown {
       return new SharedGroupError('permission-denied', String(error));
     case 'not-found':
       return new SharedGroupError('not-found', String(error));
-    case 'unavailable':
     case 'resource-exhausted':
+      return new SharedGroupError('resource-exhausted', String(error));
+    case 'unavailable':
     case 'deadline-exceeded':
     case 'failed-precondition':
       return new SharedGroupError('unavailable', String(error));

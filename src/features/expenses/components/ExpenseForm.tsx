@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Controller,
   useController,
@@ -43,7 +43,9 @@ import {
 import {
   isInfrastructureError,
   toastUndoable,
+  NEEDS_CONNECTION_MESSAGE,
   useGroupOperation,
+  useNeedsConnection,
   useServices,
 } from '@/features/groups/data';
 import { EntityIcon } from '@/features/icons';
@@ -117,6 +119,7 @@ const SPLIT_OPTIONS: { value: SplitType; label: string }[] = [
 export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
   const { now, newId } = useServices();
   const operation = useGroupOperation(group.id);
+  const needsConnection = useNeedsConnection();
   const [newExpenseId] = useState(() => newId());
   // Closed after the first submit: a double click can never save twice (finding 2).
   const submitted = useRef(false);
@@ -286,10 +289,12 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
     if (submitted.current) return;
     submitted.current = true;
     setFormError(undefined);
-    const result = await operation.run((g) =>
-      expense
-        ? updateExpense(g, expense.id, fields)
-        : addExpense(g, { ...fields, id: newExpenseId, createdAt: now() })
+    const result = await operation.run(
+      (g) =>
+        expense
+          ? updateExpense(g, expense.id, fields)
+          : addExpense(g, { ...fields, id: newExpenseId, createdAt: now() }),
+      { offlineAdd: !expense }
     );
     if (result.ok) {
       if (!expense) {
@@ -333,6 +338,9 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
   }
 
   const busy = operation.isPending;
+  // Offline in a Shared group only adding works (spec, "Sin conexión").
+  const blocked = Boolean(expense) && needsConnection;
+  const blockedHintId = useId();
 
   return (
     <>
@@ -565,13 +573,19 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
             {formError}
           </p>
         )}
+        {blocked && (
+          <p id={blockedHintId} className='text-sm text-muted-foreground'>
+            {NEEDS_CONNECTION_MESSAGE}.
+          </p>
+        )}
 
         <ResponsiveDialogFooter className='grid grid-cols-2 md:flex md:items-center'>
           {expense && (
             <Button
               type='button'
               variant='ghost'
-              disabled={busy}
+              disabled={busy || blocked}
+              aria-describedby={blocked ? blockedHintId : undefined}
               className='order-last col-span-2 text-negative hover:text-negative md:order-none md:col-span-1 md:mr-auto'
               onClick={requestDelete}
             >
@@ -581,7 +595,11 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
           <Button type='button' variant='outline' onClick={onDone}>
             Cancelar
           </Button>
-          <Button type='submit' disabled={busy}>
+          <Button
+            type='submit'
+            disabled={busy || blocked}
+            aria-describedby={blocked ? blockedHintId : undefined}
+          >
             Guardar
           </Button>
         </ResponsiveDialogFooter>

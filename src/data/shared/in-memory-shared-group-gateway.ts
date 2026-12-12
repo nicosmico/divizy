@@ -84,7 +84,11 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
 
   setOnline(online: boolean): void {
     this.online = online;
-    if (!online) return;
+    if (!online) {
+      // Subscribers now get this phone's cache (`fromCache: true`).
+      for (const emit of [...this.localListeners]) emit();
+      return;
+    }
     const queued = this.pending;
     this.pending = [];
     for (const { groupId, entity, settle } of queued) {

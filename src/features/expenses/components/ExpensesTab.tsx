@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Clock, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -15,7 +15,7 @@ import {
   type Group,
   type MemberId,
 } from '@/domain';
-import { useCurrentGroup } from '@/features/groups/data';
+import { useCurrentGroup, useSharedLive } from '@/features/groups/data';
 import { EntityIcon } from '@/features/icons';
 import {
   MemberAvatar,
@@ -296,6 +296,8 @@ function ExpenseRow({
       : `dividido ${splitTypeLabel(expense.split.type)}`;
   const share =
     viewerId === null ? undefined : expenseShareOf(group, expense, viewerId);
+  // Added offline and not confirmed by the server yet (Pending expense).
+  const pending = useSharedLive().pending.has(expense.id);
   const content = (
     <>
       <EntityIcon text={expense.description} kind='expense' size='list' />
@@ -318,7 +320,14 @@ function ExpenseRow({
           </span>
         </span>
         <span className='flex shrink-0 flex-col items-end gap-0.5 text-right'>
-          <span className='font-semibold tabular-nums'>
+          <span className='flex items-center gap-1 font-semibold tabular-nums'>
+            {pending && (
+              <Clock
+                role='img'
+                aria-label='Por subir'
+                className='size-3.5 text-muted-foreground'
+              />
+            )}
             {formatAmount(expense.amount, group.currency)}
           </span>
           {share !== undefined && (

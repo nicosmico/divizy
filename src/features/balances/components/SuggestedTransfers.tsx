@@ -26,6 +26,7 @@ import {
 import {
   isInfrastructureError,
   useGroupOperation,
+  useNeedsConnection,
   useServices,
   useViewer,
 } from '@/features/groups/data';
@@ -52,6 +53,7 @@ export function SuggestedTransfers({
   const moods = useMemberMoods(group);
   const { viewerId } = useViewer();
   const nameOf = (id: string) => group.members.find((m) => m.id === id);
+  const needsConnection = useNeedsConnection();
   // Yours first, whether you pay or receive; the rest keep their order.
   const ordered = viewerFirst(
     transfers,
@@ -94,6 +96,7 @@ export function SuggestedTransfers({
                   <Button
                     variant='accent'
                     aria-label={`Marcar como pagado: ${from.name} le transfiere ${formatAmount(t.amount, group.currency)} a ${to.name}`}
+                    disabled={needsConnection}
                     onClick={() => setPaying(t)}
                   >
                     Marcar como pagado
@@ -127,6 +130,7 @@ function ConfirmPayment({
 }) {
   const { now, newId } = useServices();
   const operation = useGroupOperation(group.id);
+  const needsConnection = useNeedsConnection();
   const [error, setError] = useState<string>();
   // One payment per confirmation, even with a double click.
   const confirming = useRef(false);
@@ -181,7 +185,7 @@ function ConfirmPayment({
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
-            disabled={operation.isPending}
+            disabled={operation.isPending || needsConnection}
             onClick={(event) => {
               event.preventDefault();
               void confirm(transfer);
