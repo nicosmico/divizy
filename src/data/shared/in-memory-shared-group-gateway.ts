@@ -31,6 +31,8 @@ interface StoredGroup {
   links: SharedGroupLinks;
   members: Map<string, { code: string; role: SharedRole }>;
   changes: SharedChange[];
+  /** Which phones renewed `expireAt`, in order (for tests). */
+  renewals: string[];
 }
 
 type Listener = () => void;
@@ -119,6 +121,7 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
       links,
       members: new Map([[this.uid, { code: links.editCode, role: 'edit' }]]),
       changes: [],
+      renewals: [],
     });
     this.backend.invites.set(links.editCode, { groupId, role: 'edit' });
     this.backend.invites.set(links.viewCode, { groupId, role: 'view' });
@@ -257,6 +260,15 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
     if (change) stored.changes.push({ id: nanoid(), ...clone(change) });
     this.backend.notify();
     return { ...stored.links };
+  }
+
+  async renew(groupId: GroupId): Promise<void> {
+    this.requireOnline();
+    const stored = this.stored(groupId);
+    if (!stored.members.has(this.uid)) {
+      throw new SharedGroupError('permission-denied');
+    }
+    stored.renewals.push(this.uid);
   }
 
   async leave(groupId: GroupId): Promise<void> {

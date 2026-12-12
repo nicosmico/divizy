@@ -265,3 +265,13 @@ export function useLeaveShared(groupId: GroupId) {
     isPending: mutation.isPending,
   };
 }
+
+/** Forgets the reference of a Shared group that no longer exists. */
+export function useForgetSharedRef() {
+  const { sharedRefs } = useServices();
+  const queryClient = useQueryClient();
+  return async (groupId: GroupId) => {
+    await sharedRefs.remove(groupId).catch(() => undefined);
+    await queryClient.invalidateQueries({ queryKey: sharedKeys.refs() });
+  };
+}

@@ -35,6 +35,23 @@ describe('Preguntas frecuentes', () => {
     );
   });
 
+  it('con grupos compartidos explica cuándo se borra uno', async () => {
+    vi.stubEnv('VITE_SHARED_GROUPS', 'true');
+    try {
+      renderWithProviders(undefined, {
+        route: '/preguntas#compartido-borrado',
+      });
+      await waitFor(() =>
+        expect(document.getElementById('compartido-borrado')).toHaveAttribute(
+          'open'
+        )
+      );
+      expect(screen.getByText(/si nadie lo abre en 12 meses/)).toBeVisible();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('al final dice la versión de la app', async () => {
     renderWithProviders(undefined, { route: '/preguntas' });
     expect(await screen.findByText('Versión 2026.12.01.2')).toBeInTheDocument();

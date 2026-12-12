@@ -400,6 +400,19 @@ export class FirestoreSharedGroupGateway implements SharedGroupGateway {
     });
   }
 
+  renew(groupId: GroupId): Promise<void> {
+    return mapped(async () => {
+      const uid = await this.uid();
+      const batch = writeBatch(this.db);
+      const until = expireAt();
+      batch.update(doc(this.db, 'groups', groupId), { expireAt: until });
+      batch.update(doc(this.db, 'groups', groupId, 'members', uid), {
+        expireAt: until,
+      });
+      await batch.commit();
+    });
+  }
+
   leave(groupId: GroupId): Promise<void> {
     return mapped(async () => {
       const uid = await this.uid();

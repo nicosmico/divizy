@@ -5,7 +5,8 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { APP_VERSION } from '@/lib/app-version';
 
 import { FaqItem } from './FaqItem';
-import { QUESTIONS } from './questions';
+import { sharedGroupsEnabled } from '@/lib/flags';
+import { QUESTIONS, SHARED_QUESTIONS } from './questions';
 
 const TITLE = 'Preguntas frecuentes · Divizy';
 
@@ -28,7 +29,7 @@ export function FaqPage() {
   // `/preguntas#datos` opens that question and brings it into view.
   useEffect(() => {
     const id = decodeURIComponent(hash.slice(1));
-    if (!QUESTIONS.some((q) => q.id === id)) return;
+    if (!questions().some((q) => q.id === id)) return;
     const element = document.getElementById(id);
     if (!(element instanceof HTMLDetailsElement)) return;
     element.open = true;
@@ -58,7 +59,7 @@ export function FaqPage() {
         </p>
       </div>
       <div className='grid gap-2'>
-        {QUESTIONS.map((item) => (
+        {questions().map((item) => (
           <FaqItem key={item.id} item={item} />
         ))}
       </div>
@@ -67,4 +68,10 @@ export function FaqPage() {
       </p>
     </div>
   );
+}
+
+function questions() {
+  return sharedGroupsEnabled()
+    ? [...QUESTIONS, ...SHARED_QUESTIONS]
+    : QUESTIONS;
 }

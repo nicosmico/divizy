@@ -148,6 +148,13 @@ export interface SharedGroupGateway {
     change?: NewSharedChange
   ): Promise<SharedGroupLinks>;
 
+  /**
+   * Pushes the deletion date (`expireAt`) of the group and of this phone's
+   * member doc to 12 months from now. Any member may; the app does it at
+   * most once a day per phone, when the group is opened.
+   */
+  renew(groupId: GroupId): Promise<void>;
+
   /** Deletes this phone's member doc. The group and the other members stay. */
   leave(groupId: GroupId): Promise<void>;
 
