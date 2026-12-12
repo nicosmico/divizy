@@ -1,5 +1,8 @@
 import type { CurrencyCode, SplitType } from '@/domain';
 
+/** Same values as `SharedRole` (data/shared), repeated so `lib` imports no data layer. */
+export type SharedRoleName = 'edit' | 'view';
+
 /** Where the person tapped "install". */
 export type InstallSource = 'header' | 'card' | 'faq';
 
@@ -56,6 +59,16 @@ export interface AnalyticsEvents {
   app_installed: undefined;
   /** First run in standalone mode on this device (also works on iPhone). */
   first_opened_as_app: undefined;
+  /** Shared groups (ADR 0015). None carries ids, codes, names or amounts. */
+  shared_group_created: undefined;
+  /** Entered a Shared group with a link (`shared_link_opened` is the snapshot link). */
+  shared_group_joined: { role: SharedRoleName };
+  shared_link_rotated: { role: SharedRoleName };
+  shared_group_left: undefined;
+  pending_expense_synced: undefined;
+  pending_expense_rejected: undefined;
+  edit_conflict_shown: undefined;
+  invalid_expense_shown: undefined;
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
@@ -83,6 +96,14 @@ export const ALLOWED_EVENT_NAMES: ReadonlySet<string> = new Set<string>([
   'install_prompt_answered',
   'app_installed',
   'first_opened_as_app',
+  'shared_group_created',
+  'shared_group_joined',
+  'shared_link_rotated',
+  'shared_group_left',
+  'pending_expense_synced',
+  'pending_expense_rejected',
+  'edit_conflict_shown',
+  'invalid_expense_shown',
 ] satisfies (AnalyticsEventName | '$exception')[]);
 
 /** Properties added to every event, from the device (see `getUsageContext`). */

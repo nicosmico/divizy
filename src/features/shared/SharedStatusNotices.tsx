@@ -1,5 +1,5 @@
 import { CloudOff, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import {
   type SharedGroupState,
 } from '@/features/groups/data';
 import type { OfflineEntity } from '@/data/shared';
+import { track } from '@/lib/analytics';
 import { plural } from '@/lib/plural';
 import { invalidNoticeTitle } from './invalid-notice';
 
@@ -28,6 +29,9 @@ export const OFFLINE_NOTICE =
 export const QUOTA_NOTICE =
   'Divizy no puede guardar en internet ahora; tus gastos nuevos se subirán más tarde.';
 export const WRITE_REFUSED_MESSAGE = 'El grupo no aceptó este cambio.';
+
+/** Expenses and payments already counted in analytics this session. */
+const counted = new Set<string>();
 
 /** A Pending expense or payment that did not make it into the group. */
 type NotSaved =
@@ -90,6 +94,24 @@ export function SharedStatusNotices({
       .map((entity): NotSaved => ({ source: 'invalid', entity })),
     ...state.failed.map((entity): NotSaved => ({ source: 'refused', entity })),
   ];
+
+  // Counted once per expense or payment and session (ADR 0012: no ids sent).
+  const notSavedIds = notSaved.map((item) => idOf(item.entity)).join(',');
+  const othersIds = others.map(idOf).join(',');
+  useEffect(() => {
+    for (const id of notSavedIds.split(',').filter(Boolean)) {
+      if (counted.has(id)) continue;
+      counted.add(id);
+      track('pending_expense_rejected');
+    }
+  }, [notSavedIds]);
+  useEffect(() => {
+    for (const id of othersIds.split(',').filter(Boolean)) {
+      if (counted.has(id)) continue;
+      counted.add(id);
+      track('invalid_expense_shown');
+    }
+  }, [othersIds]);
 
   async function discard(item: NotSaved) {
     const entity = entityOf(item);

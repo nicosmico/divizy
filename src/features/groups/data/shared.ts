@@ -15,6 +15,7 @@ import {
   type SharedRole,
 } from '@/data/shared';
 import { linksRotatedChange, type GroupId } from '@/domain';
+import { track } from '@/lib/analytics';
 import { groupKeys } from './query-keys';
 import { useServices } from './services';
 import {
@@ -162,6 +163,7 @@ export function useConvertToShared() {
         await repository.delete(groupId).catch(() => undefined);
         await queryClient.invalidateQueries({ queryKey: sharedKeys.refs() });
         await queryClient.invalidateQueries({ queryKey: groupKeys.all });
+        track('shared_group_created');
         return links;
       } catch {
         return null;
@@ -221,6 +223,7 @@ export function useRotateLink(groupId: GroupId) {
         void queryClient.invalidateQueries({
           queryKey: sharedKeys.changes(groupId),
         });
+        track('shared_link_rotated', { role });
         return true;
       } catch {
         toast.error(NEEDS_CONNECTION);
@@ -250,6 +253,7 @@ export function useLeaveShared(groupId: GroupId) {
         toast.error(NEEDS_CONNECTION);
         return false;
       }
+      track('shared_group_left');
       // Off the group's screen before its reference goes (no "not found").
       onLeft();
       await sharedRefs.remove(groupId).catch(() => undefined);

@@ -189,6 +189,7 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
     });
   }
   useEffect(() => {
+    if (conflict) track('edit_conflict_shown');
     if (conflict?.reload) reset(initialValues(group, conflict.reload));
     // Only when a new conflict arrives, not on every change of the group.
     // eslint-disable-next-line react-hooks/exhaustive-deps

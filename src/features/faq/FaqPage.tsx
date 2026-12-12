@@ -6,7 +6,7 @@ import { APP_VERSION } from '@/lib/app-version';
 
 import { FaqItem } from './FaqItem';
 import { sharedGroupsEnabled } from '@/lib/flags';
-import { QUESTIONS, SHARED_QUESTIONS } from './questions';
+import { faqQuestions } from './questions';
 
 const TITLE = 'Preguntas frecuentes · Divizy';
 
@@ -71,7 +71,5 @@ export function FaqPage() {
 }
 
 function questions() {
-  return sharedGroupsEnabled()
-    ? [...QUESTIONS, ...SHARED_QUESTIONS]
-    : QUESTIONS;
+  return faqQuestions(sharedGroupsEnabled());
 }
