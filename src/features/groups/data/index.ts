@@ -20,13 +20,24 @@ export { groupKeys, viewerKeys } from './query-keys';
 export { useViewer, type ViewerContextValue } from './viewer-context';
 export { ViewerProvider } from './viewer';
 export { useCurrentGroup } from './current-group';
-export { CurrentSharedContext, useCurrentShared } from './current-shared';
 export {
+  CurrentSharedContext,
+  NEEDS_CONNECTION_MESSAGE,
+  SharedLiveContext,
+  useCurrentShared,
+  useNeedsConnection,
+  useSharedLive,
+  type SharedLive,
+} from './current-shared';
+export {
+  sharedConnection,
   sharedKeys,
   sharedLinkUrl,
+  useOnline,
   useConvertToShared,
   useSharedGroupState,
   useSharedLinks,
   useSharedRefs,
+  type SharedConnection,
 } from './shared';
 export type { SharedGroupState } from './shared-store';

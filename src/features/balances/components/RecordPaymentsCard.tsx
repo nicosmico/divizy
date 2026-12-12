@@ -7,6 +7,7 @@ import { setRecordPayments, type Group } from '@/domain';
 import {
   isInfrastructureError,
   useGroupOperation,
+  useNeedsConnection,
 } from '@/features/groups/data';
 import { track } from '@/lib/analytics';
 import {
@@ -21,6 +22,7 @@ import {
  */
 export function RecordPaymentsCard({ group }: { group: Group }) {
   const operation = useGroupOperation(group.id);
+  const needsConnection = useNeedsConnection();
   const [dismissed, setDismissed] = useState(() =>
     isPaymentsCardDismissed(group.id)
   );
@@ -63,7 +65,10 @@ export function RecordPaymentsCard({ group }: { group: Group }) {
         >
           Ahora no
         </Button>
-        <Button disabled={operation.isPending} onClick={() => void enable()}>
+        <Button
+          disabled={operation.isPending || needsConnection}
+          onClick={() => void enable()}
+        >
           Activar
         </Button>
       </div>

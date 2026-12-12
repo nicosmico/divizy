@@ -11,7 +11,10 @@ import {
   type NewMemberInput,
   type Result,
 } from '@/domain';
-import { SharedGroupError } from '@/data/shared/shared-group-gateway';
+import {
+  SharedGroupError,
+  type OfflineEntity,
+} from '@/data/shared/shared-group-gateway';
 import { track } from '@/lib/analytics';
 import { groupKeys, viewerKeys } from './query-keys';
 import { useServices } from './services';
@@ -92,7 +95,41 @@ function sharedFailure(error: unknown): InfrastructureError {
       };
     }
   }
-  return { code: 'offline', message: 'Necesitas conexión para editar.' };
+  return OFFLINE;
+}
+
+const OFFLINE: InfrastructureError = {
+  code: 'offline',
+  message: 'Necesitas conexión para editar.',
+};
+
+function isOutage(error: unknown): boolean {
+  return (
+    !(error instanceof SharedGroupError) ||
+    error.code === 'unavailable' ||
+    error.code === 'resource-exhausted'
+  );
+}
+
+/** The one expense or payment that `next` adds to `prev`, if that is all it does. */
+function addedEntity(prev: Group, next: Group): OfflineEntity | null {
+  const expenses = new Set(prev.expenses.map((e) => e.id));
+  const payments = new Set(prev.payments.map((p) => p.id));
+  const newExpenses = next.expenses.filter((e) => !expenses.has(e.id));
+  const newPayments = next.payments.filter((p) => !payments.has(p.id));
+  if (newExpenses.length + newPayments.length !== 1) return null;
+  return newExpenses[0]
+    ? { kind: 'expense', expense: newExpenses[0] }
+    : { kind: 'payment', payment: newPayments[0]! };
+}
+
+export interface RunOptions {
+  /**
+   * The operation only adds one expense or payment: in a Shared group without
+   * a connection it is written with `addOffline` and shows as a Pending
+   * expense instead of failing (spec, "Sin conexión").
+   */
+  offlineAdd?: boolean;
 }
 
 /**
@@ -116,8 +153,39 @@ export type GroupOperation = (group: Group) => Result<Group>;
  * screen can never overwrite newer data.
  */
 export function useGroupOperation(groupId: GroupId) {
-  const { repository, sharedRefs, sharedGateway, now } = useServices();
+  const { repository, sharedRefs, sharedGateway, sharedStore, now } =
+    useServices();
   const queryClient = useQueryClient();
+
+  /**
+   * Adds offline: validated against the last version this phone saw, then
+   * written without reading. Taking it back needs a connection.
+   */
+  async function runOfflineAdd(
+    operation: GroupOperation
+  ): Promise<OperationResult | null> {
+    const current = sharedStore.getState(groupId).snapshot?.group;
+    if (!current) return null;
+    const applied = operation(current);
+    if (!applied.ok) return applied;
+    const entity = addedEntity(current, applied.value);
+    if (!entity) return null;
+    const gateway = await sharedGateway();
+    sharedStore.trackOffline(
+      groupId,
+      entity,
+      gateway.addOffline(groupId, entity)
+    );
+    return {
+      ok: true,
+      value: applied.value,
+      previous: current,
+      undo: async () => {
+        toast.error(OFFLINE.message);
+        return false;
+      },
+    };
+  }
 
   /**
    * A Shared group (ADR 0015): the same operation inside a transaction on the
@@ -125,8 +193,13 @@ export function useGroupOperation(groupId: GroupId) {
    * is nothing to invalidate.
    */
   async function runShared(
-    operation: GroupOperation
+    operation: GroupOperation,
+    options: RunOptions
   ): Promise<OperationResult> {
+    if (options.offlineAdd && sharedStore.getState(groupId).outage) {
+      const offline = await runOfflineAdd(operation);
+      if (offline) return offline;
+    }
     let domainError: DomainError | null = null;
     let previous: Group | null = null;
     let next: Group;
@@ -143,6 +216,19 @@ export function useGroupOperation(groupId: GroupId) {
       if (!result.ok || !previous) throw new SharedGroupError('unavailable');
       next = result.group;
     } catch (error) {
+      if (isOutage(error)) {
+        sharedStore.reportOutage(
+          groupId,
+          error instanceof SharedGroupError &&
+            error.code === 'resource-exhausted'
+            ? 'quota'
+            : 'offline'
+        );
+        if (options.offlineAdd) {
+          const offline = await runOfflineAdd(operation);
+          if (offline) return offline;
+        }
+      }
       const failure = sharedFailure(error);
       toast.error(failure.message);
       return { ok: false, error: failure };
@@ -169,9 +255,15 @@ export function useGroupOperation(groupId: GroupId) {
   }
 
   const mutation = useMutation({
-    mutationFn: async (operation: GroupOperation): Promise<OperationResult> => {
+    mutationFn: async ({
+      operation,
+      options,
+    }: {
+      operation: GroupOperation;
+      options: RunOptions;
+    }): Promise<OperationResult> => {
       const ref = await sharedRefs.get(groupId).catch(() => null);
-      if (ref) return runShared(operation);
+      if (ref) return runShared(operation, options);
       let current: Group | null;
       try {
         current = await repository.get(groupId);
@@ -220,7 +312,8 @@ export function useGroupOperation(groupId: GroupId) {
   });
 
   return {
-    run: (operation: GroupOperation) => mutation.mutateAsync(operation),
+    run: (operation: GroupOperation, options: RunOptions = {}) =>
+      mutation.mutateAsync({ operation, options }),
     isPending: mutation.isPending,
   };
 }

@@ -5,7 +5,11 @@ import type { SharedGroupLinks, SharedGroupRef } from '@/data/shared';
 import type { GroupId } from '@/domain';
 import { groupKeys } from './query-keys';
 import { useServices } from './services';
-import type { SharedGroupState, SharedGroupStore } from './shared-store';
+import {
+  EMPTY_SHARED_STATE,
+  type SharedGroupState,
+  type SharedGroupStore,
+} from './shared-store';
 
 export const sharedKeys = {
   all: ['shared'] as const,
@@ -34,7 +38,7 @@ export function useSharedRef(groupId: GroupId): {
   };
 }
 
-const NONE: SharedGroupState = {};
+const NONE = EMPTY_SHARED_STATE;
 
 /** Live data of a Shared group (nothing while `groupId` is `null`). */
 export function useSharedGroupState(groupId: GroupId | null): SharedGroupState {
@@ -47,6 +51,36 @@ export function useSharedGroupState(groupId: GroupId | null): SharedGroupState {
   return useSyncExternalStore(subscribe, () =>
     groupId ? sharedStore.getState(groupId) : NONE
   );
+}
+
+function subscribeOnline(listener: () => void) {
+  window.addEventListener('online', listener);
+  window.addEventListener('offline', listener);
+  return () => {
+    window.removeEventListener('online', listener);
+    window.removeEventListener('offline', listener);
+  };
+}
+
+/** `navigator.onLine`, live. */
+export function useOnline(): boolean {
+  return useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true
+  );
+}
+
+/** Whether a Shared group can be written to right now (spec, "Sin conexión"). */
+export type SharedConnection = 'online' | 'offline' | 'quota';
+
+export function sharedConnection(
+  state: SharedGroupState,
+  online: boolean
+): SharedConnection {
+  if (state.outage === 'quota') return 'quota';
+  if (!online || state.outage) return 'offline';
+  return 'online';
 }
 
 /** The codes of both links of a group this phone edits. */

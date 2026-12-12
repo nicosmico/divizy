@@ -43,8 +43,10 @@ export type SharedGroupErrorCode =
   | 'not-found'
   /** The rules refused it: not a member, or a viewer trying to edit. */
   | 'permission-denied'
-  /** No connection, or the quota is exhausted: act as offline. */
-  | 'unavailable';
+  /** No connection: act as offline. */
+  | 'unavailable'
+  /** The free quota is exhausted: act as offline, with its own notice. */
+  | 'resource-exhausted';
 
 export class SharedGroupError extends Error {
   readonly code: SharedGroupErrorCode;

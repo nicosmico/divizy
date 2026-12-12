@@ -17,7 +17,7 @@ export function SharedGroupCard({ sharedRef }: { sharedRef: SharedGroupRef }) {
         className='block rounded-card outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40'
       >
         <Card className='rounded-card p-[1.125rem] text-sm text-muted-foreground'>
-          {error.code === 'unavailable'
+          {error.code === 'unavailable' || error.code === 'resource-exhausted'
             ? 'Grupo compartido: necesitas conexión para verlo.'
             : 'Este grupo compartido ya no está disponible.'}
         </Card>

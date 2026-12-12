@@ -180,6 +180,7 @@ export {
   type SharedDocPatch,
   type SharedGroupDoc,
 } from './shared-doc';
+export { withoutMissingMembers } from './repair-expense';
 export {
   partitionValidEntities,
   type EntityPartition,

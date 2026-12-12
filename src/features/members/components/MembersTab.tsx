@@ -16,6 +16,7 @@ import {
   toastUndoable,
   useCurrentGroup,
   useGroupOperation,
+  useNeedsConnection,
   useServices,
   useViewer,
 } from '@/features/groups/data';
@@ -32,6 +33,7 @@ export function MembersTab() {
   const [renaming, setRenaming] = useState<Member | null>(null);
   const [removing, setRemoving] = useState<Member | null>(null);
   const operation = useGroupOperation(group.id);
+  const needsConnection = useNeedsConnection();
   const heading = useRef<HTMLHeadingElement>(null);
   const moods = useMemberMoods(group);
   const { viewerId } = useViewer();
@@ -95,7 +97,7 @@ export function MembersTab() {
                 <AvatarButton
                   member={member}
                   mood={moods.get(member.id)}
-                  disabled={operation.isPending}
+                  disabled={operation.isPending || needsConnection}
                   onRegenerate={() => void regenerateAvatar(member)}
                 />
                 <span className='min-w-0 flex-1 font-medium break-words'>
@@ -108,6 +110,7 @@ export function MembersTab() {
                   variant='ghost'
                   size='icon'
                   aria-label={`Editar a ${member.name}`}
+                  disabled={needsConnection}
                   onClick={() => setRenaming(member)}
                 >
                   <Pencil />
@@ -116,7 +119,7 @@ export function MembersTab() {
                   variant='ghost'
                   size='icon'
                   aria-label={`Eliminar a ${member.name}`}
-                  disabled={operation.isPending}
+                  disabled={operation.isPending || needsConnection}
                   onClick={() => void requestRemove(member)}
                 >
                   <Trash2 />
