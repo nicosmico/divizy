@@ -6,12 +6,6 @@ export {
   STORAGE_KEY,
   type LocalStorageGroupRepositoryOptions,
 } from './local-storage-group-repository';
-export type { SnapshotRepository } from './snapshot-repository';
-export { InMemorySnapshotRepository } from './in-memory-snapshot-repository';
-export {
-  LocalStorageSnapshotRepository,
-  type LocalStorageSnapshotRepositoryOptions,
-} from './local-storage-snapshot-repository';
 export {
   LocalStorageStore,
   type LocalStorageStoreOptions,

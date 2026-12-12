@@ -17,7 +17,6 @@ import {
   useCurrentShared,
   useSharedLinks,
 } from '@/features/groups/data';
-import { useShareLink } from '@/features/share';
 import { track } from '@/lib/analytics';
 
 type Access = 'view' | 'edit';
@@ -25,23 +24,19 @@ type Access = 'view' | 'edit';
 export const ACCESS_QUESTION = '¿Qué podrán hacer con el link?';
 
 function accessHint(access: Access, shared: boolean): string {
-  if (access === 'view') {
-    return shared
+  const what =
+    access === 'view'
       ? 'Verán el grupo siempre al día, sin poder cambiarlo.'
-      : 'Verán los nombres, gastos y pagos de hoy, sin poder cambiarlos.';
-  }
-  return shared
-    ? 'Podrán agregar y cambiar gastos y pagos.'
-    : 'Podrán agregar y cambiar gastos y pagos. El grupo se guardará en internet.';
+      : 'Podrán agregar y cambiar gastos y pagos.';
+  return shared ? what : `${what} El grupo se guardará en internet.`;
 }
 
 /**
  * «Compartir resumen» for whoever can edit (a local group or a Shared group
  * with the link para editar): first asks what the link will let people do.
- * Solo ver: a local group's read-only capture link (ADR 0006) or a Shared
- * group's link para ver. Ver y editar: a Shared group's link para editar; a
- * local group is uploaded first («Subir grupo», a separate tap so the share
- * sheet still opens from a tap). The summary or just the link can be shared.
+ * Solo ver: the link para ver; Ver y editar: the link para editar. A local
+ * group is uploaded first («Subir grupo», a separate tap so the share sheet
+ * still opens from a tap). The summary or just the link can be shared.
  */
 export function ChooseAccessShareButton({ group }: { group: Group }) {
   const sharedRef = useCurrentShared();
@@ -49,7 +44,6 @@ export function ChooseAccessShareButton({ group }: { group: Group }) {
   const [open, setOpen] = useState(false);
   const [access, setAccess] = useState<Access>('view');
   const [fallbackText, setFallbackText] = useState<string | null>(null);
-  const { link: captureLink, build } = useShareLink(group);
   const { data: sharedLinks } = useSharedLinks(
     group.id,
     open && sharedRef?.role === 'edit'
@@ -58,24 +52,14 @@ export function ChooseAccessShareButton({ group }: { group: Group }) {
   const canShare =
     typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
-  const needsUpload = access === 'edit' && !shared;
+  // Every link is a Shared group's link (decision 246): a local group goes up first.
+  const needsUpload = !shared;
   const sharedUrl = sharedLinks
     ? sharedLinkUrl(
         access === 'edit' ? sharedLinks.editCode : sharedLinks.viewCode
       )
     : undefined;
-  // A Shared group waits for its codes; a capture link is built on demand.
-  const ready = !shared || sharedUrl !== undefined;
-
-  async function url(): Promise<string | undefined> {
-    if (shared) return sharedUrl;
-    return (captureLink ?? (await build()))?.url;
-  }
-
-  function tracked(withCapture: boolean) {
-    track('summary_shared');
-    if (withCapture) track('share_link_created');
-  }
+  const ready = sharedUrl !== undefined;
 
   async function copy(text: string, done: string) {
     try {
@@ -89,13 +73,11 @@ export function ChooseAccessShareButton({ group }: { group: Group }) {
   }
 
   async function shareSummary() {
-    const link = await url();
-    const text = formatGroupSummary(group, { link, access });
-    const withCapture = !shared && link !== undefined;
+    const text = formatGroupSummary(group, { link: sharedUrl, access });
     if (canShare) {
       try {
         await navigator.share({ title: `Resumen de ${group.name}`, text });
-        tracked(withCapture);
+        track('summary_shared');
         setOpen(false);
         return;
       } catch (error) {
@@ -105,14 +87,13 @@ export function ChooseAccessShareButton({ group }: { group: Group }) {
       }
     }
     if (await copy(text, 'Resumen copiado')) {
-      tracked(withCapture);
+      track('summary_shared');
       setOpen(false);
     }
   }
 
   async function copyLink() {
-    const link = await url();
-    if (link && (await copy(link, 'Link copiado'))) setOpen(false);
+    if (sharedUrl && (await copy(sharedUrl, 'Link copiado'))) setOpen(false);
   }
 
   async function upload() {

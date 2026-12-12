@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { createSnapshot } from '../src/domain';
-import { filterGroup, sampleGroups, seedDocument, seedGroups } from './seed';
-import { snapshotPath } from './snapshot-link';
+import { filterGroup, sampleGroups, seedGroups } from './seed';
 import { seedViewers } from './viewer';
 
 /**
@@ -14,7 +12,6 @@ import { seedViewers } from './viewer';
 
 /** Fixed "now": the app formats dates and relative times from it. */
 const NOW = '2026-11-24T11:45:00-03:00';
-const TAKEN = '2026-11-24T13:42:00.000Z';
 
 const SHOT = {
   animations: 'disabled',
@@ -75,23 +72,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto('/preguntas#datos');
       await expect(page.locator('details#datos')).toHaveAttribute('open', '');
       await shot(page, `faq-${colorScheme}`, true);
-    });
-
-    test('Mis grupos con "Compartidos conmigo"', async ({ page }) => {
-      const [trip] = sampleGroups();
-      const saved = createSnapshot({ ...trip, id: 'otro-grupo' }, TAKEN);
-      await seedDocument(page, {
-        version: 4,
-        groups: sampleGroups(),
-        snapshots: [saved],
-      });
-      await page.goto('/');
-      await expect(
-        page.getByRole('heading', {
-          name: 'Compartidos conmigo · solo lectura',
-        })
-      ).toBeVisible();
-      await shot(page, `groups-${colorScheme}`, true);
     });
 
     test('Gastos', async ({ page }) => {
@@ -187,37 +167,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto('/groups/g1/balances');
       await expect(page.getByText('Debes $1.333')).toBeVisible();
       await shot(page, `balances-viewer-${colorScheme}`);
-    });
-
-    test('¿Quién eres? al abrir una captura', async ({ page }) => {
-      await page.goto(snapshotPath(sampleGroups()[0], TAKEN));
-      await expect(
-        page.getByRole('dialog', { name: '¿Quién eres?' })
-      ).toBeVisible();
-      // The Gastos tab behind the sheet loads lazily: under load it could be
-      // missing from the shot. Wait for it (it is hidden from assistive tech
-      // while the sheet is open, so not by role).
-      await expect(page.getByText('Total del grupo')).toBeVisible();
-      await shot(page, `viewer-sheet-${colorScheme}`);
-    });
-
-    test('Captura de solo lectura', async ({ page }) => {
-      // Already answered "Solo estoy mirando", so the sheet does not cover it.
-      await seedViewers(page, { 'snapshot:g1': { none: true } });
-      await page.goto(snapshotPath(sampleGroups()[0], TAKEN));
-      await expect(
-        page.getByRole('region', { name: 'Captura de solo lectura' })
-      ).toBeVisible();
-      await expect(page.getByText('Supermercado')).toBeVisible();
-      await shot(page, `snapshot-${colorScheme}`);
-    });
-
-    test('Link que no se pudo abrir', async ({ page }) => {
-      await page.goto('/shared#v1.esto-no-es-una-captura');
-      await expect(
-        page.getByRole('heading', { name: 'Este link no se pudo abrir' })
-      ).toBeVisible();
-      await shot(page, `invalid-link-${colorScheme}`);
     });
   });
 }

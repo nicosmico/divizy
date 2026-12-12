@@ -12,10 +12,8 @@ import type { ReactElement } from 'react';
 import { AppRoutes } from '@/app/router';
 import {
   InMemoryGroupRepository,
-  InMemorySnapshotRepository,
   InMemoryViewerRepository,
   type GroupRepository,
-  type SnapshotRepository,
   type ViewerRepository,
 } from '@/data';
 import {
@@ -24,7 +22,7 @@ import {
   type SharedGroupGateway,
   type SharedGroupRefRepository,
 } from '@/data/shared';
-import type { Group, Snapshot, ViewerChoice } from '@/domain';
+import type { Group, ViewerChoice } from '@/domain';
 import { createQueryClient } from '@/lib/query-client';
 import { TestProviders } from './test-providers';
 
@@ -52,16 +50,13 @@ export interface RenderWithProvidersOptions {
   /** Groups the repository starts with (ignored if `repository` is given). */
   groups?: Group[];
   repository?: GroupRepository;
-  /** Snapshots saved on the device (ignored if `snapshotRepository` is given). */
-  snapshots?: Snapshot[];
-  snapshotRepository?: SnapshotRepository;
   /**
-   * Saved "who am I" choices, by `group:<id>` / `snapshot:<id>`. Unless
-   * `askViewer` is set, every group and snapshot given above also starts with
+   * Saved "who am I" choices, by `group:<id>`. Unless
+   * `askViewer` is set, every group given above also starts with
    * `{ none: true }`, so "¿Quién eres?" does not cover the screen being tested.
    */
   viewers?: Record<string, ViewerChoice>;
-  /** Leave the groups and snapshots without a saved choice: the sheet opens. */
+  /** Leave the groups without a saved choice: the sheet opens. */
   askViewer?: boolean;
   viewerRepository?: ViewerRepository;
   /** Shared group references on this phone. Default: empty, in memory. */
@@ -80,9 +75,6 @@ function seededViewers(
   if (!options.askViewer) {
     for (const g of options.groups ?? [])
       seeded[`group:${g.id}`] = { none: true };
-    for (const s of options.snapshots ?? []) {
-      seeded[`snapshot:${s.sourceGroupId}`] = { none: true };
-    }
   }
   return { ...seeded, ...options.viewers };
 }
@@ -94,9 +86,6 @@ function resolve(options: RenderWithProvidersOptions) {
       new InMemoryViewerRepository(seededViewers(options)),
     repository:
       options.repository ?? new InMemoryGroupRepository(options.groups),
-    snapshotRepository:
-      options.snapshotRepository ??
-      new InMemorySnapshotRepository(options.snapshots),
     sharedRefRepository:
       options.sharedRefRepository ?? new InMemorySharedGroupRefRepository(),
     sharedGateway: (() => {
@@ -114,7 +103,6 @@ function resolve(options: RenderWithProvidersOptions) {
 export interface RenderWithProvidersResult extends RenderResult {
   user: UserEvent;
   repository: GroupRepository;
-  snapshotRepository: SnapshotRepository;
   viewerRepository: ViewerRepository;
   sharedRefRepository: SharedGroupRefRepository;
   queryClient: QueryClient;
@@ -135,7 +123,6 @@ export function renderWithProviders(
     ...result,
     user: userEvent.setup(),
     repository: providers.repository,
-    snapshotRepository: providers.snapshotRepository,
     viewerRepository: providers.viewerRepository,
     sharedRefRepository: providers.sharedRefRepository,
     queryClient: providers.queryClient,
@@ -148,7 +135,6 @@ export function renderHookWithProviders<Result>(
   options: RenderWithProvidersOptions = {}
 ): RenderHookResult<Result, unknown> & {
   repository: GroupRepository;
-  snapshotRepository: SnapshotRepository;
   queryClient: QueryClient;
 } {
   const providers = resolve(options);
@@ -160,7 +146,6 @@ export function renderHookWithProviders<Result>(
   return {
     ...result,
     repository: providers.repository,
-    snapshotRepository: providers.snapshotRepository,
     queryClient: providers.queryClient,
   };
 }

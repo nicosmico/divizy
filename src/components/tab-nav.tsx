@@ -9,8 +9,8 @@ export interface TabNavItem {
 }
 
 /**
- * Pill-shaped tab bar of a group (Gastos, Saldos, Miembros) or of a snapshot
- * (Gastos, Saldos). Same look in both; the labelled `nav` is what the E2E
+ * Pill-shaped tab bar of a group (Gastos, Saldos, Miembros; read-only, only
+ * Gastos and Saldos). Same look in both; the labelled `nav` is what the E2E
  * helpers look for.
  */
 export function TabNav({ tabs }: { tabs: TabNavItem[] }) {

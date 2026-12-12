@@ -9,11 +9,6 @@ import {
   amountRangeMessage,
   parseAmountText,
 } from './money';
-import {
-  createSnapshot,
-  fromCompactSnapshotV3,
-  toCompactSnapshotV3,
-} from './snapshot';
 import { validateSplit } from './split';
 import { makeGroup } from './test-utils/fixtures';
 import { settleBalances, type Party } from './transfers';
@@ -177,19 +172,6 @@ describe('filtros sin saber quién eres', () => {
     const group = trip();
     expect(parseExpenseFilter('member', group)).toBeNull();
     expect(parseExpenseFilter(':Ana', group)).toBeNull();
-  });
-});
-
-describe('links: moneda inválida', () => {
-  it('un link v3 con una moneda que no existe no se abre', () => {
-    const compact = toCompactSnapshotV3(
-      createSnapshot(trip(), '2026-11-24T13:42:00.000Z')
-    );
-    const tampered = [
-      ...compact.slice(0, 6),
-      'XXX',
-    ] as unknown as typeof compact;
-    expect(fromCompactSnapshotV3(tampered).ok).toBe(false);
   });
 });
 

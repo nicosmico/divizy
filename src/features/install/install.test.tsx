@@ -145,15 +145,6 @@ describe('ícono del encabezado', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('no aparece en la vista de solo lectura (/shared)', async () => {
-    setUserAgent(IPHONE_SAFARI);
-    renderWithProviders(undefined, { route: '/shared' });
-    await screen.findByRole('link', { name: 'Preguntas frecuentes' });
-    expect(
-      screen.queryByRole('button', { name: 'Instalar app' })
-    ).not.toBeInTheDocument();
-  });
-
   it('con el prompt capturado lo muestra directo, sin guía', async () => {
     setUserAgent(
       'Mozilla/5.0 (Linux; Android 14) Chrome/126 Mobile Safari/537.36'

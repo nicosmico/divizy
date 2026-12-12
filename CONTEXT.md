@@ -9,7 +9,7 @@ Los términos canónicos están en inglés (así aparecen en el código); entre 
 ### Grupo y personas
 
 **Group** (Grupo):
-Conjunto de personas que comparten gastos en un contexto acotado (un viaje, un asado, la casa). Es la unidad que contiene miembros, gastos y pagos, y la que se comparte: como Snapshot de solo lectura o, si se invita a editar, como Shared group.
+Conjunto de personas que comparten gastos en un contexto acotado (un viaje, un asado, la casa). Es la unidad que contiene miembros, gastos y pagos, y la que se comparte, como Shared group, con un link para ver o uno para editar.
 _Avoid_: Session, event, split, cuenta
 
 **Member** (Miembro):
@@ -21,7 +21,7 @@ La carita ilustrada de un miembro: un color de fondo (uno de 8 pasteles, índice
 _Avoid_: Foto, imagen de perfil
 
 **Viewer** (tú):
-El miembro que es quien usa la app en este celular, en un grupo o en una captura. Es una preferencia del dispositivo, no un dato del grupo: ni el grupo ni el link compartido la llevan (quien abre un link elige por sí mismo). Puede ser también "nadie" (`none`: "No soy parte de este grupo" / "Solo estoy mirando"). Con ella la app muestra primero lo tuyo y escribe "(tú)" junto al nombre. También en un Shared group sigue siendo solo del dispositivo: nadie "reclama" a un miembro, varios dispositivos pueden elegir al mismo y no prueba quién es la persona (no hay cuentas).
+El miembro que es quien usa la app en este celular, en un grupo. Es una preferencia del dispositivo, no un dato del grupo: ni el grupo ni el link compartido la llevan (quien abre un link elige por sí mismo). Puede ser también "nadie" (`none`: "No soy parte de este grupo" / "Solo estoy mirando"). Con ella la app muestra primero lo tuyo y escribe "(tú)" junto al nombre. También en un Shared group sigue siendo solo del dispositivo: nadie "reclama" a un miembro, varios dispositivos pueden elegir al mismo y no prueba quién es la persona (no hay cuentas).
 _Avoid_: Owner, usuario, current user
 
 ### Gastos
@@ -68,7 +68,7 @@ Dinero que un miembro efectivamente le transfirió a otro para saldar deudas. Se
 _Avoid_: Settlement, transfer (para el hecho registrado), reembolso
 
 **Record payments** (Registrar pagos):
-Ajuste del grupo (`recordPayments`, apagado por defecto, ADR 0014) que decide si se pueden anotar **Payments**: con él apagado, Saldos solo muestra las **Suggested Transfers** (sin «Marcar como pagado» ni lista de pagos) y la tarjeta de Mis grupos dice «Total: $X». Un grupo que ya tiene pagos siempre cuenta como encendido y no se puede apagar hasta eliminarlos. En una **Snapshot** no viaja: se registran pagos si la captura los tiene, y la **Editable copy** nace encendida solo en ese caso.
+Ajuste del grupo (`recordPayments`, apagado por defecto, ADR 0014) que decide si se pueden anotar **Payments**: con él apagado, Saldos solo muestra las **Suggested Transfers** (sin «Marcar como pagado» ni lista de pagos) y la tarjeta de Mis grupos dice «Total: $X». Un grupo que ya tiene pagos siempre cuenta como encendido y no se puede apagar hasta eliminarlos. La **Editable copy** nace encendida solo si el grupo original tiene pagos.
 _Avoid_: Modo pagos, liquidar, settle
 
 **Covered expense** (Gasto ya saldado):
@@ -83,12 +83,8 @@ Texto que resume miembros, gastos y transferencias sugeridas de un grupo, pensad
 
 ### Compartir
 
-**Snapshot** (Captura):
-Copia fija de un grupo en un momento (`takenAt`): nombre, miembros con su cara, gastos y pagos. Se abre con un link y solo se puede mirar; los cambios que se hagan después en el grupo original no aparecen. Se identifica por el grupo del que salió (`sourceGroupId`); de cada grupo se guarda a lo más la captura más nueva. Vive aparte de los grupos propios ("Compartidos conmigo · solo lectura").
-_Avoid_: Copia, export, backup
-
 **Editable copy** (Copia editable):
-Un grupo propio y nuevo creado a partir de una Snapshot cuando la persona toca "Hacer una copia editable" (ADR 0013). Tiene ids nuevos y el nombre de la captura más " (copia)", y se puede editar como cualquier grupo. Es aparte: lo que cambia la persona no llega a quien compartió el link, ni lo que cambie esa persona aparece en la copia (no hay sincronización). La captura queda igual.
+Un grupo propio y nuevo creado a partir de un Shared group abierto con el View link cuando la persona toca "Hacer una copia editable" (ADR 0013). Tiene ids nuevos y el nombre del grupo más " (copia)", y se puede editar como cualquier grupo. Es aparte: lo que cambia la persona no llega a quien compartió el link, ni lo que cambie esa persona aparece en la copia (no hay sincronización). El grupo compartido queda igual.
 _Avoid_: Fork, duplicar, importar, sincronizar
 
 **Shared group** (Grupo compartido):
@@ -100,8 +96,8 @@ Link secreto de un Shared group que deja ver y editar todo. Quien lo tiene entra
 _Avoid_: Invitación (como sustantivo), link de admin
 
 **Read-only link** (Link para ver):
-Link corto de un Shared group que deja ver el grupo siempre al día, sin editar. A diferencia de una Snapshot, cambia cuando cambia el grupo.
-_Avoid_: Captura (para este link), link público
+Link corto de un Shared group que deja ver el grupo siempre al día, sin editar. Es el único link de solo lectura: ya no hay capturas (ADR 0016).
+_Avoid_: Captura, link público
 
 **Pending expense** (Gasto por subir):
 Gasto o pago que alguien agregó en un Shared group sin conexión y que espera la señal para subirse. Sin conexión solo se agrega: editar o borrar algo que ya existe pide conexión, así nunca se pisa el cambio de otro. Si al subirlo ya no es válido (por ejemplo, nombra a un miembro que otro eliminó entretanto), no se arregla solo: queda como "no se pudo guardar" para que la persona lo revise y lo guarde o lo descarte.

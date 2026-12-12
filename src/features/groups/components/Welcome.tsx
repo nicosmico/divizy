@@ -24,7 +24,8 @@ const STRENGTHS = [
 const SHARED_STORAGE_TEXT =
   'Tus grupos se quedan en tu teléfono, salvo los que invitas a editar';
 
-const WELCOME_QUESTIONS = ['datos', 'compartir', 'costo'];
+/** The first three of these that exist (`compartir` only with shared groups). */
+const WELCOME_QUESTIONS = ['datos', 'compartir', 'costo', 'otro-telefono'];
 
 /**
  * "Mis grupos" without groups, in three sections (decisions 90 and 238): the
@@ -129,6 +130,7 @@ export function Welcome() {
         <h2 className='text-lg font-bold'>Preguntas frecuentes</h2>
         {faqQuestions(sharedGroupsEnabled())
           .filter((q) => WELCOME_QUESTIONS.includes(q.id))
+          .slice(0, 3)
           .map((item) => (
             <FaqItem key={item.id} item={item} />
           ))}

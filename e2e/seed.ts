@@ -56,13 +56,13 @@ export async function seedGroups(
         window.localStorage.setItem('divizy', document);
       }
     },
-    JSON.stringify({ version: 4, groups, snapshots: [] })
+    JSON.stringify({ version: 5, groups })
   );
 }
 
 /**
  * Saves an exact document (e.g. an old version) before the app loads, only on
- * the first load. Like `seedGroups`, every group and snapshot in it starts as
+ * the first load. Like `seedGroups`, every group in it starts as
  * "none" for who you are, unless `askViewer`.
  */
 export async function seedDocument(
@@ -71,16 +71,10 @@ export async function seedDocument(
   options: { askViewer?: boolean } = {}
 ) {
   if (!options.askViewer) {
-    const { groups = [], snapshots = [] } = document as {
-      groups?: { id: string }[];
-      snapshots?: { sourceGroupId: string }[];
-    };
+    const { groups = [] } = document as { groups?: { id: string }[] };
     await seedViewers(page, {
       ...Object.fromEntries(
         groups.map((g) => [`group:${g.id}`, { none: true }])
-      ),
-      ...Object.fromEntries(
-        snapshots.map((s) => [`snapshot:${s.sourceGroupId}`, { none: true }])
       ),
     });
   }

@@ -23,7 +23,7 @@ export interface ViewerContextValue {
 
 const noop = async () => true;
 
-/** Outside a group or a snapshot there is no viewer. */
+/** Outside a group there is no viewer. */
 const NO_VIEWER: ViewerContextValue = {
   scope: null,
   members: [],
@@ -38,7 +38,7 @@ const NO_VIEWER: ViewerContextValue = {
 
 export const ViewerContext = createContext<ViewerContextValue>(NO_VIEWER);
 
-/** Who "you" are in the group or snapshot being shown (CONTEXT.md, Viewer). */
+/** Who "you" are in the group being shown (CONTEXT.md, Viewer). */
 export function useViewer(): ViewerContextValue {
   return useContext(ViewerContext);
 }

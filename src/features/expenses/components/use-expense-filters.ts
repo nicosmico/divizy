@@ -46,8 +46,7 @@ export interface ExpenseFilters {
 
 /**
  * The chip filter and the search of the expense list, kept in the URL
- * (`?f=` and `?q=`) so they survive a reload and the back button. The hash is
- * kept as it is: a snapshot opened from a link carries its data there.
+ * (`?f=` and `?q=`) so they survive a reload and the back button.
  *
  * - An invalid value, or one naming a member that is not in the group, is
  *   ignored. `mine` / `paid` are ignored too when nobody is the viewer.

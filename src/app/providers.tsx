@@ -2,11 +2,7 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
 import { Toaster } from '@/components/ui/sonner';
-import type {
-  GroupRepository,
-  SnapshotRepository,
-  ViewerRepository,
-} from '@/data';
+import type { GroupRepository, ViewerRepository } from '@/data';
 import type {
   SharedGroupGateway,
   SharedGroupRefRepository,
@@ -16,7 +12,6 @@ import { createQueryClient } from '@/lib/query-client';
 
 interface AppProvidersProps {
   repository: GroupRepository;
-  snapshotRepository?: SnapshotRepository;
   viewerRepository?: ViewerRepository;
   sharedRefRepository?: SharedGroupRefRepository;
   sharedGateway?: () => Promise<SharedGroupGateway>;
@@ -29,7 +24,6 @@ interface AppProvidersProps {
 /** QueryClient + repository (with injectable clock and ids) + toaster. */
 export function AppProviders({
   repository,
-  snapshotRepository,
   viewerRepository,
   sharedRefRepository,
   sharedGateway,
@@ -43,7 +37,6 @@ export function AppProviders({
     <QueryClientProvider client={client}>
       <RepositoryProvider
         repository={repository}
-        snapshotRepository={snapshotRepository}
         viewerRepository={viewerRepository}
         sharedRefRepository={sharedRefRepository}
         sharedGateway={sharedGateway}

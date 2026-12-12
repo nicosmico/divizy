@@ -11,12 +11,12 @@ import { MemberAvatar } from './MemberAvatar';
 
 /**
  * "¿Quién eres?": the faces of the members, to say who you are in this group
- * or snapshot (CONTEXT.md, Viewer). Reads everything from the nearest
+ * (CONTEXT.md, Viewer). Reads everything from the nearest
  * `ViewerProvider`, which decides when it opens.
  *
  * - Tapping a face saves it and closes.
- * - The secondary button ("No soy parte de este grupo" in a group of your own,
- *   "Solo estoy mirando" in a snapshot) saves "none": it is not asked again.
+ * - The secondary button ("No soy parte de este grupo") saves "none": it is
+ *   not asked again.
  * - Closing it any other way (X, Escape, swipe) saves nothing: it only skips
  *   this visit and asks again the next time the screen is opened.
  * - In a Shared group you can edit, «No estoy en la lista, agregarme» opens
@@ -69,9 +69,7 @@ export function ViewerSheet() {
             </Button>
           )}
           <Button variant='outline' onClick={() => void skip()}>
-            {scope.kind === 'snapshot'
-              ? 'Solo estoy mirando'
-              : 'No soy parte de este grupo'}
+            No soy parte de este grupo
           </Button>
         </ResponsiveDialogFooter>
       </div>

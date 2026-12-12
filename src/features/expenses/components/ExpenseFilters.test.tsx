@@ -1,9 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { createSnapshot, type Group, type ViewerChoice } from '@/domain';
+import type { Group, ViewerChoice } from '@/domain';
 import { makeGroup } from '@/domain/test-utils/fixtures';
-import { encodeSnapshot } from '@/features/share/snapshot-codec';
 import {
   currentSearch,
   renderWithProviders,
@@ -586,36 +585,6 @@ describe('filtros de la lista de Gastos', () => {
     it('el filtro de una persona no depende de saber quién eres', async () => {
       await ready({ route: `${ROUTE}?f=member:Ana`, groups: [tripOf(4)] });
       expect(await screen.findByText('Gastos de Ana')).toBeInTheDocument();
-    });
-  });
-
-  describe('captura de solo lectura', () => {
-    it('chips, búsqueda y total funcionan con el viewer de la captura y su ?f=', async () => {
-      const snapshot = createSnapshot(
-        { ...tripOf(12), id: 'trip-1' },
-        '2026-04-01T10:00:00.000Z'
-      );
-      const hash = await encodeSnapshot(snapshot);
-      const { user } = renderWithProviders(undefined, {
-        route: `/shared/expenses?f=mine#${hash}`,
-        // Snapshot members are m0, m1... by position: Beto is m1.
-        viewers: { 'snapshot:trip-1': { memberId: 'm1' } },
-      });
-      expect(await screen.findByText('Donde participas')).toBeInTheDocument();
-      expect(
-        screen.getByText('3 de 12 gastos · tu parte $35.001')
-      ).toBeInTheDocument();
-      expect(chip('Donde participo')).toHaveAttribute('aria-pressed', 'true');
-
-      await user.click(chip('Donde participo'));
-      expect(screen.getByText('Total del grupo')).toBeInTheDocument();
-      // The data of the link stays in the hash.
-      await user.type(
-        screen.getByRole('textbox', { name: 'Buscar gasto' }),
-        'taxi'
-      );
-      expect(screen.getByText('Coinciden con "taxi"')).toBeInTheDocument();
-      expect(screen.getByText('Taxi aeropuerto')).toBeInTheDocument();
     });
   });
 });

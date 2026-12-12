@@ -1,12 +1,4 @@
-import {
-  expect,
-  test,
-  type Browser,
-  type BrowserContext,
-  type Locator,
-  type Page,
-  type TestInfo,
-} from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import {
   computeBalances,
@@ -17,13 +9,12 @@ import {
 import { makeGroup } from '../src/domain/test-utils/fixtures';
 import { openTab } from './navigation';
 import { seedGroups } from './seed';
-import { snapshotPath } from './snapshot-link';
-import { chooseViewer, skipViewerSheet } from './viewer';
+import { skipViewerSheet } from './viewer';
 
 /**
  * División por montos, porcentajes o partes (ADR 0008), de punta a punta:
- * crear con error y corrección, saldos exactos, editar, compartir el link y
- * eliminar a un miembro repartiendo su parte.
+ * crear con error y corrección, saldos exactos, editar, compartir el resumen
+ * y eliminar a un miembro repartiendo su parte.
  */
 
 declare global {
@@ -31,8 +22,6 @@ declare global {
     __shared?: { title?: string; text?: string };
   }
 }
-
-const TAKEN = '2026-11-24T13:42:00.000Z';
 
 async function stubShare(page: Page) {
   await page.addInitScript(() => {
@@ -42,21 +31,6 @@ async function stubShare(page: Page) {
         window.__shared = data;
       },
     });
-  });
-}
-
-async function freshContext(
-  browser: Browser,
-  testInfo: TestInfo
-): Promise<BrowserContext> {
-  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } =
-    testInfo.project.use;
-  return browser.newContext({
-    viewport,
-    userAgent,
-    deviceScaleFactor,
-    isMobile,
-    hasTouch,
   });
 }
 
@@ -176,10 +150,9 @@ function expectedGroup(parts = { Ana: 2, Beto: 1, Carla: 1 }, amount = 30_001) {
   });
 }
 
-test('montos, porcentaje y partes: errores, saldos exactos, editar, link y abrirlo en otro celular', async ({
+test('montos, porcentaje y partes: errores, saldos exactos, editar y resumen', async ({
   page,
-  browser,
-}, testInfo) => {
+}) => {
   await stubShare(page);
   await createGroup(page, 'Cabaña de invierno', ['Ana', 'Beto', 'Carla']);
 
@@ -299,7 +272,7 @@ test('montos, porcentaje y partes: errores, saldos exactos, editar, link y abrir
   };
   await expectBalances(page, edited);
 
-  // --- Share the link and open it in a brand new browser.
+  // --- The summary describes each split (without a link: decision 246).
   await page.evaluate(() => {
     window.__shared = undefined;
   });
@@ -317,25 +290,7 @@ test('montos, porcentaje y partes: errores, saldos exactos, editar, link y abrir
   expect(text).toContain(
     '• Bencina: $40.000, pagó Carla, por partes (Ana 2, Beto 1, Carla 1)'
   );
-  const link = /Ver el detalle: (\S+)$/.exec(text)?.[1] as string;
-  expect(link).toMatch(/\/shared#v3\./);
-
-  const context = await freshContext(browser, testInfo);
-  const other = await context.newPage();
-  await other.goto(link);
-  await skipViewerSheet(other);
-  await expect(other.getByRole('button', { name: /Cabaña/ })).toHaveCount(0);
-  await expect(other.getByText('Pagó Ana · dividido por montos')).toBeVisible();
-  await expect(
-    other.getByText('Pagó Beto · dividido por porcentaje')
-  ).toBeVisible();
-  await expect(
-    other.getByText('Pagó Carla · dividido por partes')
-  ).toBeVisible();
-  await openTab(other, 'Saldos');
-  await expectBalances(other, edited);
-  await expectNoHorizontalScroll(other);
-  await context.close();
+  expect(text).not.toContain('http');
 });
 
 test('el gráfico dice cómo se dividió un gasto por partes', async ({
@@ -354,40 +309,6 @@ test('el gráfico dice cómo se dividió un gasto por partes', async ({
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
   await expectNoHorizontalScroll(page);
-});
-
-test('los links v1 y v2 de antes siguen abriendo (en CLP) y los v3 llevan además la moneda', async ({
-  page,
-}) => {
-  const group = expectedGroup();
-  // v2 keeps the custom splits and has no currency: it opens as CLP.
-  await page.goto(snapshotPath(group, TAKEN, 2));
-  await skipViewerSheet(page);
-  await expect(page.getByText('Pagó Ana · dividido por montos')).toBeVisible();
-  await openTab(page, 'Saldos');
-  await expectBalances(page, group);
-
-  // v1 only knows equal parts: an equal group opens as it always did.
-  const equal = {
-    ...makeGroup({
-      name: 'Viaje',
-      members: ['Ana', 'Beto'],
-      expenses: [
-        {
-          description: 'Pan',
-          amount: 3001,
-          payer: 'Ana',
-          among: ['Ana', 'Beto'],
-        },
-      ],
-    }),
-    id: 'otro-grupo',
-  };
-  await page.goto(snapshotPath(equal, TAKEN, 1));
-  await chooseViewer(page, 'Beto');
-  await expect(page.getByText('Pagó Ana · dividido entre todos')).toBeVisible();
-  await openTab(page, 'Saldos');
-  await expectBalances(page, equal);
 });
 
 test('eliminar a un miembro reparte su parte y los gastos por partes pasan a montos', async ({

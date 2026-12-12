@@ -1,10 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 
 import {
-  InMemorySnapshotRepository,
   InMemoryViewerRepository,
   type GroupRepository,
-  type SnapshotRepository,
   type ViewerRepository,
 } from '@/data';
 import { InMemorySharedGroupRefRepository } from '@/data/shared/in-memory-shared-group-ref-repository';
@@ -19,8 +17,6 @@ import { SharedGroupStore } from './shared-store';
 
 interface RepositoryProviderProps {
   repository: GroupRepository;
-  /** Saved read-only snapshots. Defaults to an empty in-memory repository. */
-  snapshotRepository?: SnapshotRepository;
   /** Who "you" are on this device. Defaults to an empty in-memory repository. */
   viewerRepository?: ViewerRepository;
   /** Shared group references. Defaults to an empty in-memory repository. */
@@ -39,7 +35,6 @@ interface RepositoryProviderProps {
  */
 export function RepositoryProvider({
   repository,
-  snapshotRepository,
   viewerRepository,
   sharedRefRepository,
   sharedGateway,
@@ -47,7 +42,6 @@ export function RepositoryProvider({
   newId = defaultNewId,
   children,
 }: RepositoryProviderProps) {
-  const [fallbackSnapshots] = useState(() => new InMemorySnapshotRepository());
   const [fallbackViewers] = useState(() => new InMemoryViewerRepository());
   const [fallbackRefs] = useState(() => new InMemorySharedGroupRefRepository());
   const [fallbackGateway] = useState(
@@ -56,7 +50,6 @@ export function RepositoryProvider({
         new SharedGroupError('unavailable', 'No shared gateway configured')
       )
   );
-  const snapshots = snapshotRepository ?? fallbackSnapshots;
   const viewers = viewerRepository ?? fallbackViewers;
   const sharedRefs = sharedRefRepository ?? fallbackRefs;
   const gateway = sharedGateway ?? fallbackGateway;
@@ -64,7 +57,6 @@ export function RepositoryProvider({
   const value = useMemo(
     () => ({
       repository,
-      snapshots,
       viewers,
       sharedRefs,
       sharedGateway: gateway,
@@ -72,16 +64,7 @@ export function RepositoryProvider({
       now,
       newId,
     }),
-    [
-      repository,
-      snapshots,
-      viewers,
-      sharedRefs,
-      gateway,
-      sharedStore,
-      now,
-      newId,
-    ]
+    [repository, viewers, sharedRefs, gateway, sharedStore, now, newId]
   );
   return (
     <ServicesContext.Provider value={value}>

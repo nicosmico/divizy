@@ -237,6 +237,9 @@ describe('sanitizeEvent', () => {
     '$snapshot',
     'install_started',
     'algo_inventado',
+    // The capture links are gone (decision 246).
+    'share_link_created',
+    'shared_link_opened',
   ])('descarta el evento %s, que no es nuestro', (event) => {
     expect(sanitizeEvent({ event, properties: {} }, VERSION)).toBeNull();
   });
@@ -249,8 +252,6 @@ describe('sanitizeEvent', () => {
     'payment_recorded',
     'payments_enabled',
     'payments_card_dismissed',
-    'share_link_created',
-    'shared_link_opened',
     'snapshot_copied',
     'summary_shared',
     'install_card_shown',

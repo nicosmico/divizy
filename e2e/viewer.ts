@@ -5,7 +5,7 @@ export const VIEWERS_KEY = 'divizy.viewers';
 type Choice = { memberId: string } | { none: true };
 
 /**
- * Saves "who am I" choices (`group:<id>`, `snapshot:<id>`) in localStorage
+ * Saves "who am I" choices (`group:<id>`) in localStorage
  * before the app loads, only on the first load (reloads keep the app's own
  * changes). They live in their own key, apart from the groups (ADR 0007).
  */

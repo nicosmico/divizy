@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { InstallCard } from '@/features/install';
-import { SharedWithMeSection, useSnapshots } from '@/features/share';
 import { GroupCard } from '../components/GroupCard';
 import { SharedGroupCard } from '../components/SharedGroupCard';
 import { Welcome } from '../components/Welcome';
@@ -16,12 +15,8 @@ export function GroupsPage() {
   const refsQuery = useSharedRefs();
   // Unreadable references must never hide your own groups either.
   const refs = refsQuery.data ?? (refsQuery.isPending ? undefined : []);
-  const snapshotsQuery = useSnapshots();
-  // A broken snapshots list must never hide your own groups.
-  const snapshots =
-    snapshotsQuery.data ?? (snapshotsQuery.isPending ? undefined : []);
 
-  if (!groups || !snapshots || !refs) {
+  if (!groups || !refs) {
     return (
       <div className='grid gap-3' aria-busy='true'>
         <Skeleton className='h-8 w-1/2' />
@@ -31,7 +26,7 @@ export function GroupsPage() {
     );
   }
 
-  if (groups.length === 0 && refs.length === 0 && snapshots.length === 0) {
+  if (groups.length === 0 && refs.length === 0) {
     return <Welcome />;
   }
 
@@ -64,7 +59,6 @@ export function GroupsPage() {
           ))}
         </ul>
       )}
-      <SharedWithMeSection snapshots={snapshots} />
     </div>
   );
 }

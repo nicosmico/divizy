@@ -1,16 +1,8 @@
-import {
-  expect,
-  test,
-  type Browser,
-  type BrowserContext,
-  type Page,
-  type TestInfo,
-} from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { expectNoSeriousViolations } from './axe';
 import { openTab } from './navigation';
 import { sampleGroups, seedGroups } from './seed';
-import { snapshotPath } from './snapshot-link';
 import { chooseViewer, seedViewers, skipViewerSheet } from './viewer';
 
 declare global {
@@ -52,22 +44,6 @@ async function addExpense(
 }
 
 const headline = (page: Page) => page.locator('#status-heading');
-
-/** A new browser context without any data, shaped like the project. */
-async function freshContext(
-  browser: Browser,
-  testInfo: TestInfo
-): Promise<BrowserContext> {
-  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } =
-    testInfo.project.use;
-  return browser.newContext({
-    viewport,
-    userAgent,
-    deviceScaleFactor,
-    isMobile,
-    hasTouch,
-  });
-}
 
 test('crear grupo pregunta quién eres, personaliza Saldos, se recuerda al recargar y se cambia con "Soy yo"', async ({
   page,
@@ -151,78 +127,7 @@ test('cerrar la hoja sin elegir no guarda nada y vuelve a preguntar la próxima 
   await expect(sheetOf(page)).toBeVisible();
 });
 
-test('abrir una captura por link en un contexto nuevo: hoja, "Viendo como…", cambiar y resumen igual', async ({
-  browser,
-}, testInfo) => {
-  const [trip] = sampleGroups();
-  const link = snapshotPath(trip, '2026-11-24T13:42:00.000Z');
-  const context = await freshContext(browser, testInfo);
-  try {
-    const page = await context.newPage();
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'share', {
-        configurable: true,
-        value: async (data: { title?: string; text?: string }) => {
-          window.__shared = data;
-        },
-      });
-    });
-    await page.goto(link);
-    const sheet = sheetOf(page);
-    await expect(sheet).toBeVisible();
-    await expect(
-      sheet.getByRole('button', { name: 'Solo estoy mirando' })
-    ).toBeVisible();
-    await expect(
-      sheet.getByRole('button', { name: 'No soy parte de este grupo' })
-    ).toHaveCount(0);
-
-    const shared = async () => {
-      await page.evaluate(() => {
-        window.__shared = undefined;
-      });
-      await page.getByRole('button', { name: 'Compartir resumen' }).click();
-      await expect
-        .poll(() => page.evaluate(() => window.__shared?.text))
-        .toBeTruthy();
-      return page.evaluate(() => window.__shared?.text);
-    };
-
-    await skipViewerSheet(page);
-    await expect(page.getByText('Solo estás mirando')).toBeVisible();
-    await openTab(page, 'Saldos');
-    await expect(headline(page)).toContainText('Pendiente:');
-    const summaryNoViewer = await shared();
-
-    await page.getByRole('button', { name: 'Elegir quién eres' }).click();
-    await chooseViewer(page, 'Beto');
-    await expect(page.getByText('Viendo como Beto')).toBeVisible();
-    await expect(headline(page)).toContainText('Debes');
-    // The summary is for the group: it does not change.
-    expect(await shared()).toBe(summaryNoViewer);
-
-    await page.getByRole('button', { name: 'Cambiar' }).click();
-    await chooseViewer(page, 'Ana');
-    await expect(page.getByText('Viendo como Ana')).toBeVisible();
-    await expect(headline(page)).toContainText('Te deben');
-
-    // Remembered after a reload of the same link.
-    await page.reload();
-    await expect(page.getByText('Viendo como Ana')).toBeVisible();
-    await expect(sheetOf(page)).toHaveCount(0);
-  } finally {
-    await context.close();
-  }
-});
-
-test('la hoja no se abre en un link inválido ni en la bienvenida', async ({
-  page,
-}) => {
-  await page.goto('/shared#v1.esto-no-es-una-captura');
-  await expect(
-    page.getByRole('heading', { name: 'Este link no se pudo abrir' })
-  ).toBeVisible();
-  await expect(sheetOf(page)).toHaveCount(0);
+test('la hoja no se abre en la bienvenida', async ({ page }) => {
   await page.goto('/');
   await expect(
     page.getByRole('heading', { name: 'Divide gastos sin enredos' })
@@ -257,19 +162,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await seedGroups(page, sampleGroups(), { askViewer: true });
       await page.goto('/groups/g1/balances');
       await expect(sheetOf(page)).toBeVisible();
-      await expectNoSeriousViolations(page);
-    });
-
-    test('la hoja de una captura, y Saldos con "Viendo como…"', async ({
-      page,
-    }) => {
-      const [trip] = sampleGroups();
-      await page.goto(snapshotPath(trip, '2026-11-24T13:42:00.000Z'));
-      await expect(sheetOf(page)).toBeVisible();
-      await expectNoSeriousViolations(page);
-      await chooseViewer(page, 'Beto');
-      await openTab(page, 'Saldos');
-      await expect(page.getByText('Viendo como Beto')).toBeVisible();
       await expectNoSeriousViolations(page);
     });
 

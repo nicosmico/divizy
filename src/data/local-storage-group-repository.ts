@@ -10,15 +10,13 @@ import {
 export { CORRUPTED_KEY_PREFIX, STORAGE_KEY };
 
 export interface LocalStorageGroupRepositoryOptions extends LocalStorageStoreOptions {
-  /** Share it with `LocalStorageSnapshotRepository` so both use the same document. */
   store?: LocalStorageStore;
 }
 
 /**
  * Stores the groups in the versioned document of a `LocalStorageStore`
- * (`{ version, groups, snapshots }` under one key; see that class for the
- * quarantine of corrupt content and the migration of the old format). It never
- * touches the snapshots of the document.
+ * (`{ version, groups }` under one key; see that class for the quarantine of
+ * corrupt content and the migration of the old format).
  */
 export class LocalStorageGroupRepository implements GroupRepository {
   private readonly store: LocalStorageStore;

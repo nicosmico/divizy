@@ -23,10 +23,9 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { EntityIcon } from '@/features/icons';
 import { ViewerSheet } from '@/features/members';
-import { CopySnapshotButton } from '@/features/share/components/CopySnapshotButton';
-import { ViewingAs } from '@/features/share/components/ViewingAs';
-import { ReadOnlyContext } from '@/hooks/use-snapshot-view';
-import { createSnapshot } from '@/domain';
+import { CopyEditableButton } from '@/features/shared/CopyEditableButton';
+import { ViewingAs } from '@/features/shared/ViewingAs';
+import { ReadOnlyContext } from '@/hooks/use-read-only';
 import { InviteToEditDialog } from '@/features/shared/InviteToEditDialog';
 import { SharedLinksDialog } from '@/features/shared/SharedLinksDialog';
 import { HistoryDialog } from '@/features/shared/HistoryDialog';
@@ -45,7 +44,6 @@ import {
   useGroup,
   useDailyRenewal,
   useOnline,
-  useServices,
   ViewerProvider,
   type SharedLive,
 } from '../data';
@@ -71,7 +69,6 @@ const TABS = [
 export function GroupLayout() {
   const { groupId = '' } = useParams();
   const { data: group, isPending, shared } = useGroup(groupId);
-  const { now } = useServices();
   const { pathname } = useLocation();
   const online = useOnline();
   // A Shared group this phone can read: keep it from being deleted.
@@ -247,8 +244,8 @@ export function GroupLayout() {
                   aria-label='Acciones del grupo'
                   className='mt-4 flex flex-col gap-3 border-t border-border/60 pt-6'
                 >
-                  <CopySnapshotButton
-                    snapshot={createSnapshot(group, now())}
+                  <CopyEditableButton
+                    group={group}
                     description={VIEW_ONLY_COPY_NOTICE}
                   />
                 </section>

@@ -18,15 +18,13 @@ export interface LocalStorageStoreOptions {
 }
 
 /**
- * The versioned document `{ version, groups, snapshots }` kept under one
- * `localStorage` key. `LocalStorageGroupRepository` and
- * `LocalStorageSnapshotRepository` share one store, so they read and write the
- * same document and quarantine broken entries once.
+ * The versioned document `{ version, groups }` kept under one `localStorage`
+ * key, read and written by `LocalStorageGroupRepository`.
  *
  * Corrupt content is never deleted: when the whole document is unusable
  * (invalid JSON, unknown version) its raw text is copied to
  * `divizy.corrupted.<ISO>` and the store starts empty; when only some groups
- * or snapshots break invariants, those are copied (with the reason) to
+ * break invariants, those are copied (with the reason) to
  * `divizy.corrupted.<ISO>` and skipped while the valid ones load. Data in the
  * old format (`members-store` / `bills-store`) is migrated lazily on first
  * use.
@@ -90,7 +88,7 @@ export class LocalStorageStore {
     this.storage.removeItem(LEGACY_BILLS_KEY);
   }
 
-  /** One backup entry per invalid group or snapshot: `{ reason, group | snapshot }` as JSON. */
+  /** One backup entry per invalid group: `{ reason, group }` as JSON. */
   private backUpRejected(rejected: RejectedGroup[]): void {
     rejected.forEach((entry, index) => {
       const text = JSON.stringify({

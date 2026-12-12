@@ -1,9 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { createSnapshot, type Group } from '@/domain';
+import type { Group } from '@/domain';
 import { makeGroup } from '@/domain/test-utils/fixtures';
-import { encodeSnapshot } from '@/features/share/snapshot-codec';
 import { renderWithProviders } from '@/test/render-with-providers';
 
 const BALANCES = '/groups/g1/balances';
@@ -553,121 +552,5 @@ describe('Miembros: "(tú)" e interruptor "Soy yo"', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
     expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
     expect(await viewerRepository.get(OWN)).toEqual({ memberId: 'Beto' });
-  });
-});
-
-describe('capturas', () => {
-  const TAKEN = '2026-11-24T15:00:00.000Z';
-  const route = async (tab = 'expenses') =>
-    `/shared/${tab}#${await encodeSnapshot(createSnapshot(trip(), TAKEN))}`;
-  const SNAP = { kind: 'snapshot', id: 'g1' } as const;
-
-  it('al abrir un link sin elección pregunta, con "Solo estoy mirando"', async () => {
-    renderWithProviders(undefined, { route: await route() });
-    const dialog = await sheet();
-    expect(
-      within(dialog).getByRole('button', { name: 'Solo estoy mirando' })
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).queryByRole('button', {
-        name: 'No soy parte de este grupo',
-      })
-    ).not.toBeInTheDocument();
-  });
-
-  it('elegir deja "Viendo como Beto · Cambiar", que reabre la hoja', async () => {
-    const { user, viewerRepository } = renderWithProviders(undefined, {
-      route: await route('balances'),
-    });
-    await user.click(await screen.findByRole('button', { name: 'Soy Beto' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    );
-    expect(await viewerRepository.get(SNAP)).toEqual({ memberId: 'm1' });
-    expect(await screen.findByText(/Viendo como/)).toHaveTextContent(
-      'Viendo como Beto'
-    );
-    expect(await screen.findByText(/Debes/)).toHaveTextContent('Debes $4.000');
-
-    await user.click(screen.getByRole('button', { name: 'Cambiar' }));
-    await user.click(await screen.findByRole('button', { name: 'Soy Carla' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    );
-    expect(await screen.findByText(/Viendo como/)).toHaveTextContent(
-      'Viendo como Carla'
-    );
-  });
-
-  it('"Solo estoy mirando" guarda none y deja "Elegir quién eres"', async () => {
-    const { user, viewerRepository } = renderWithProviders(undefined, {
-      route: await route('balances'),
-    });
-    await user.click(
-      await screen.findByRole('button', { name: 'Solo estoy mirando' })
-    );
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    );
-    expect(await viewerRepository.get(SNAP)).toEqual({ none: true });
-    expect(await screen.findByText('Solo estás mirando')).toBeInTheDocument();
-    expect(await screen.findByText(/Pendiente:/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Elegir quién eres' }));
-    await sheet();
-  });
-
-  it('no pregunta en un link inválido', async () => {
-    renderWithProviders(undefined, { route: '/shared/expenses#v1.roto' });
-    await screen.findByText(/link/i);
-    expect(
-      screen.queryByRole('dialog', { name: '¿Quién eres?' })
-    ).not.toBeInTheDocument();
-  });
-
-  it('la captura guardada recuerda la elección hecha desde el link', async () => {
-    const snapshot = createSnapshot(trip(), TAKEN);
-    renderWithProviders(undefined, {
-      route: '/shared/g1/balances',
-      snapshots: [snapshot],
-      viewers: { 'snapshot:g1': { memberId: 'm2' } },
-    });
-    expect(await screen.findByText(/Viendo como/)).toHaveTextContent(
-      'Viendo como Carla'
-    );
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('un grupo propio y su captura (mismo id) tienen elecciones separadas', async () => {
-    renderWithProviders(undefined, {
-      route: '/groups/g1/balances',
-      groups: [trip()],
-      viewers: {
-        'group:g1': { memberId: 'Ana' },
-        'snapshot:g1': { memberId: 'm1' },
-      },
-    });
-    expect(await screen.findByText(/Te deben/)).toBeInTheDocument();
-  });
-
-  it('el resumen compartido no cambia con el viewer', async () => {
-    const results: string[] = [];
-    for (const viewers of [{ none: true as const }, { memberId: 'Beto' }]) {
-      const writes: string[] = [];
-      Reflect.deleteProperty(navigator, 'share');
-      vi.spyOn(navigator.clipboard, 'writeText').mockImplementation(
-        async (t: string) => void writes.push(t)
-      );
-      const { user, unmount } = renderWithProviders(undefined, {
-        route: BALANCES,
-        groups: [trip()],
-        viewers: { 'group:g1': viewers },
-      });
-      await user.click(await screen.findByRole('button', { name: /resumen/i }));
-      await waitFor(() => expect(writes.length).toBeGreaterThan(0));
-      results.push(writes[0]);
-      unmount();
-    }
-    expect(results[0]).toBe(results[1]);
-    expect(results[0]).not.toMatch(/\(tú\)|Debes|Te deben/);
   });
 });

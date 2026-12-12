@@ -16,7 +16,7 @@ import {
   useGroupOperation,
   useNeedsConnection,
 } from '@/features/groups/data';
-import { useReadOnly } from '@/hooks/use-snapshot-view';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { formatDate } from '@/lib/dates';
 import { restoreFocusIfLost } from '@/lib/focus';
 
@@ -28,7 +28,7 @@ function sortPayments(payments: readonly Payment[]): Payment[] {
   );
 }
 
-/** Registered payments, each removable with an undo (not in the read-only view of a snapshot). */
+/** Registered payments, each removable with an undo (not read-only). */
 export function PaymentsList({ group }: { group: Group }) {
   const readOnly = useReadOnly();
   const operation = useGroupOperation(group.id);

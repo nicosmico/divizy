@@ -137,20 +137,9 @@ export { capitalizeFirst } from './text';
 export { formatGroupSummary, type SummaryOptions } from './summary';
 export {
   createSnapshot,
-  decideSnapshotSave,
-  fromCompactSnapshotV1,
-  fromCompactSnapshotV2,
-  fromCompactSnapshotV3,
   getSnapshotIssues,
   snapshotToGroup,
-  toCompactSnapshotV1,
-  toCompactSnapshotV2,
-  toCompactSnapshotV3,
-  type CompactSnapshotV1,
-  type CompactSnapshotV2,
-  type CompactSnapshotV3,
   type Snapshot,
-  type SnapshotSaveDecision,
 } from './snapshot';
 export {
   describeViewerStatus,

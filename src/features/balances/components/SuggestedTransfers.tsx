@@ -31,14 +31,14 @@ import {
   useViewer,
 } from '@/features/groups/data';
 import { MemberAvatar, useMemberMoods } from '@/features/members';
-import { useReadOnly } from '@/hooks/use-snapshot-view';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { track } from '@/lib/analytics';
 import { todayLocal } from '@/lib/dates';
 
 /**
  * What to do to settle up, with "Marcar como pagado" on each transfer (only when
- * the group records payments, ADR 0014, and never in the read-only view of a
- * snapshot, where it is only the list).
+ * the group records payments, ADR 0014, and never read-only, where it is only
+ * the list).
  */
 export function SuggestedTransfers({
   group,

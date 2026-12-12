@@ -68,7 +68,7 @@ describe('formatGroupSummary', () => {
     expect(formatGroupSummary(group)).toContain('pagó ?');
   });
 
-  it('en una captura agrega "Cuentas al <fecha>" bajo el título y el link al final', () => {
+  it('con link deja una línea en blanco y cierra con el link', () => {
     const group = makeGroup({
       name: 'Asado',
       members: ['Ana', 'Beto'],
@@ -82,17 +82,12 @@ describe('formatGroupSummary', () => {
       ],
     });
     const lines = formatGroupSummary(group, {
-      asOf: '24 nov 2026, 10:42',
-      link: 'https://divizy.web.app/shared#v1.abc',
+      link: 'https://divizy.web.app/g/abc',
     }).split('\n');
-    expect(lines.slice(0, 3)).toEqual([
-      '*Asado*',
-      'Cuentas al 24 nov 2026, 10:42',
-      '',
-    ]);
+    expect(lines.slice(0, 2)).toEqual(['*Asado*', '']);
     expect(lines.slice(-2)).toEqual([
       '',
-      'Ver el detalle: https://divizy.web.app/shared#v1.abc',
+      'Ver el detalle: https://divizy.web.app/g/abc',
     ]);
   });
 
@@ -108,10 +103,9 @@ describe('formatGroupSummary', () => {
     expect(text.split('\n').at(-1)).toBe(last);
   });
 
-  it('sin opciones el texto no lleva fecha ni link', () => {
+  it('sin opciones el texto no lleva link', () => {
     const group = makeGroup({ name: 'Asado', members: ['Ana'] });
     const text = formatGroupSummary(group);
-    expect(text).not.toContain('Cuentas al');
     expect(text).not.toContain('Ver el detalle');
   });
 });

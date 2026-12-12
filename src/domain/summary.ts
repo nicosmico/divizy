@@ -11,8 +11,6 @@ function joinNames(names: string[]): string {
 }
 
 export interface SummaryOptions {
-  /** Formatted date of a snapshot: adds "Cuentas al <asOf>" under the title. */
-  asOf?: string;
   /** Adds "Ver el detalle: <link>" at the end. */
   link?: string;
   /**
@@ -38,7 +36,6 @@ export function formatGroupSummary(
       ? ''
       : ` · en ${currencyPluralLabel(currency)}`;
   const lines: string[] = [`*${group.name}*${where}`];
-  if (options.asOf) lines.push(`Cuentas al ${options.asOf}`);
   lines.push('');
 
   lines.push('*Gastos*');

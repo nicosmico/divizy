@@ -3,16 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { computeBalances } from './balances';
 import {
   createSnapshot,
-  decideSnapshotSave,
-  fromCompactSnapshotV1,
-  fromCompactSnapshotV2,
-  fromCompactSnapshotV3,
   getSnapshotIssues,
   snapshotToGroup,
-  toCompactSnapshotV1,
-  toCompactSnapshotV2,
-  toCompactSnapshotV3,
-  type CompactSnapshotV1,
   type Snapshot,
 } from './snapshot';
 import { groupArb } from './test-utils/arbitraries';
@@ -182,164 +174,12 @@ describe('getSnapshotIssues', () => {
   });
 });
 
-describe('decideSnapshotSave', () => {
-  const at = (takenAt: string) => createSnapshot(sample(), takenAt);
-
-  it.each([
-    ['no hay nada guardado', null, '2026-11-24T10:00:00.000Z', 'save'],
-    [
-      'llega uno más nuevo',
-      '2026-11-24T10:00:00.000Z',
-      '2026-11-24T10:00:01.000Z',
-      'replace',
-    ],
-    [
-      'llega uno más viejo',
-      '2026-11-24T10:00:00.000Z',
-      '2026-11-23T10:00:00.000Z',
-      'older',
-    ],
-    [
-      'llega la misma captura',
-      '2026-11-24T10:00:00.000Z',
-      '2026-11-24T10:00:00.000Z',
-      'same',
-    ],
-    [
-      'la diferencia es de un milisegundo',
-      '2026-11-24T10:00:00.001Z',
-      '2026-11-24T10:00:00.000Z',
-      'older',
-    ],
-  ])('%s', (_name, saved, incoming, expected) => {
-    expect(decideSnapshotSave(saved ? at(saved) : null, at(incoming))).toBe(
-      expected
-    );
-  });
-});
-
-describe('formato compacto v1', () => {
-  const compact = (): CompactSnapshotV1 =>
-    toCompactSnapshotV1(createSnapshot(sample(), TAKEN));
-
-  it('ida y vuelta devuelve la misma captura', () => {
-    const snapshot = createSnapshot(sample(), TAKEN);
-    expect(fromCompactSnapshotV1(toCompactSnapshotV1(snapshot))).toEqual({
-      ok: true,
-      value: snapshot,
-    });
-  });
-
-  it('usa arreglos por posición, sin ids ni claves', () => {
-    const data = compact();
-    expect(data[0]).toBe('group-xyz');
-    expect(data[1]).toBe(Date.parse(TAKEN));
-    expect(data[3][2]).toEqual(['Carla', 2, 'Carla']);
-    expect(data[4][0]).toEqual([
-      'Cabaña',
-      90_000,
-      2,
-      [0, 1, 2],
-      '2026-03-10',
-      Date.parse('2026-03-10T15:00:00.000Z'),
-    ]);
-    expect(data[5][0][0]).toBe(1);
-  });
-
-  it.each<[string, (c: CompactSnapshotV1) => void]>([
-    ['pagador fuera de rango', (c) => (c[4][0][2] = 7)],
-    ['pagador negativo', (c) => (c[4][0][2] = -1)],
-    ['pagador fraccionario', (c) => (c[4][0][2] = 0.5)],
-    ['participante fuera de rango', (c) => (c[4][0][3] = [0, 9])],
-    ['pago con miembro inexistente', (c) => (c[5][0][1] = 3)],
-    ['fecha de captura imposible', (c) => (c[1] = 9e15)],
-    ['fecha de gasto no finita', (c) => (c[4][0][5] = Infinity)],
-    ['nombre de grupo vacío', (c) => (c[2] = '')],
-    ['miembros repetidos', (c) => (c[3][1][0] = 'Ana')],
-    ['color de avatar inválido', (c) => (c[3][0][1] = 12)],
-    ['monto negativo', (c) => (c[4][1][1] = -5)],
-    ['participantes repetidos', (c) => (c[4][0][3] = [1, 1])],
-  ])('rechaza %s con un error en español', (_name, mutate) => {
-    const data = compact();
-    mutate(data);
-    const result = fromCompactSnapshotV1(data);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.error.code).toBe('invalid_snapshot');
-      expect(result.error.message).toMatch(/link/);
-    }
-  });
-});
-
 describe('propiedades de la captura', () => {
   const groupAndTime = fc.record({
     group: groupArb({ maxMembers: 10, maxExpenses: 20, maxPayments: 8 }),
     takenAt: fc
       .integer({ min: Date.parse('2020-01-01'), max: Date.parse('2035-01-01') })
       .map((ms) => new Date(ms).toISOString()),
-  });
-
-  const clpGroupAndTime = fc.record({
-    group: groupArb({
-      maxMembers: 10,
-      maxExpenses: 20,
-      maxPayments: 8,
-      currency: 'CLP',
-    }),
-    takenAt: groupAndTime.map((x) => x.takenAt),
-  });
-  const anyCurrencyGroupAndTime = fc.record({
-    group: groupArb({
-      maxMembers: 10,
-      maxExpenses: 20,
-      maxPayments: 8,
-      splits: ['equal', 'exact', 'percent', 'shares'],
-    }),
-    takenAt: groupAndTime.map((x) => x.takenAt),
-  });
-
-  it('ida y vuelta por el formato compacto v1 es la identidad (CLP)', () => {
-    fc.assert(
-      fc.property(clpGroupAndTime, ({ group, takenAt }) => {
-        const snapshot = createSnapshot(group, takenAt);
-        expect(getSnapshotIssues(snapshot)).toEqual([]);
-        expect(fromCompactSnapshotV1(toCompactSnapshotV1(snapshot))).toEqual({
-          ok: true,
-          value: snapshot,
-        });
-      })
-    );
-  });
-
-  it('v2 también vuelve igual y supone CLP', () => {
-    fc.assert(
-      fc.property(clpGroupAndTime, ({ group, takenAt }) => {
-        const snapshot = createSnapshot(group, takenAt);
-        const back = fromCompactSnapshotV2(toCompactSnapshotV2(snapshot));
-        expect(back).toEqual({ ok: true, value: snapshot });
-        expect(back.ok && back.value.currency).toBe('CLP');
-      })
-    );
-  });
-
-  it('v3 vuelve igual con cualquier moneda y cualquier división', () => {
-    fc.assert(
-      fc.property(anyCurrencyGroupAndTime, ({ group, takenAt }) => {
-        const snapshot = createSnapshot(group, takenAt);
-        expect(snapshot.currency).toBe(group.currency);
-        expect(getSnapshotIssues(snapshot)).toEqual([]);
-        expect(fromCompactSnapshotV3(toCompactSnapshotV3(snapshot))).toEqual({
-          ok: true,
-          value: snapshot,
-        });
-      })
-    );
-  });
-
-  it('v3 rechaza una moneda desconocida', () => {
-    const compact = toCompactSnapshotV3(createSnapshot(sample(), TAKEN));
-    const broken = [...compact.slice(0, 6), 'XXX'] as unknown as typeof compact;
-    expect(fromCompactSnapshotV3(broken).ok).toBe(false);
   });
 
   it('la captura da los mismos saldos y transferencias que el grupo', () => {

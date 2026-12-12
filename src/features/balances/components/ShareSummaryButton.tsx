@@ -8,118 +8,60 @@ import {
 } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { formatGroupSummary, type Group, type Snapshot } from '@/domain';
-import {
-  sharedLinkUrl,
-  useCurrentShared,
-  useSharedLinks,
-} from '@/features/groups/data';
-import {
-  isSnapshotLinkSupported,
-  useShareLink,
-  type ShareLink,
-} from '@/features/share';
+import { formatGroupSummary, type Group } from '@/domain';
+import { sharedLinkUrl, useCurrentShared } from '@/features/groups/data';
 import { track } from '@/lib/analytics';
-import { formatDateTime } from '@/lib/dates';
 import { sharedGroupsEnabled } from '@/lib/flags';
 import { ChooseAccessShareButton } from './ChooseAccessShareButton';
-
-const PRIVACY_NOTICE =
-  'Incluye un link de solo lectura. Quien lo tenga verá los nombres, gastos y pagos del grupo.';
 
 const SHARED_PRIVACY_NOTICE =
   'Incluye el link para ver. Quien lo tenga verá el grupo siempre al día, sin poder cambiarlo.';
 
 /**
- * Shares the group summary with the Web Share API when the browser has it
- * ("Compartir resumen"); otherwise copies it ("Copiar resumen"). If the user
- * closes the share sheet nothing is shown (it is not an error). If copying or
- * sharing fails, shows the text so it can be copied by hand.
- *
- * The text ends with "Ver el detalle: <link>", a read-only link to a capture
- * of the group (ADR 0006). When `snapshot` is given (the screen is the view of
- * a capture) the summary says "Cuentas al <fecha>" and the link is that same
- * capture. In a Shared group (ADR 0015) the link is its link para ver.
+ * «Compartir resumen» (Web Share) or «Copiar resumen». Whoever can edit
+ * chooses what the link will let people do (`ChooseAccessShareButton`). Whoever
+ * opened the group with the link para ver shares that same link. With shared
+ * groups turned off the summary goes without a link: the old capture links
+ * are gone (decision 246).
  */
-export function ShareSummaryButton({
-  group,
-  snapshot,
-}: {
-  group: Group;
-  snapshot?: Snapshot | null;
-}) {
+export function ShareSummaryButton({ group }: { group: Group }) {
   const sharedRef = useCurrentShared();
-  // Whoever can edit (or owns the local group) chooses which link goes.
-  const chooses =
-    sharedGroupsEnabled() && !snapshot && sharedRef?.role !== 'view';
+  const chooses = sharedGroupsEnabled() && sharedRef?.role !== 'view';
   return chooses ? (
     <ChooseAccessShareButton group={group} />
   ) : (
-    <DirectShareSummaryButton group={group} snapshot={snapshot} />
+    <DirectShareSummaryButton group={group} />
   );
 }
 
-/** Without a choice: a capture, a viewer, or shared groups turned off. */
-function DirectShareSummaryButton({
-  group,
-  snapshot,
-}: {
-  group: Group;
-  snapshot?: Snapshot | null;
-}) {
-  const { link, build } = useShareLink(group, snapshot);
+/** Without a choice: a viewer, or shared groups turned off. */
+function DirectShareSummaryButton({ group }: { group: Group }) {
   const sharedRef = useCurrentShared();
-  const { data: sharedLinks } = useSharedLinks(
-    group.id,
-    sharedRef?.role === 'edit'
-  );
-  const viewCode =
-    sharedRef?.role === 'view' ? sharedRef.code : sharedLinks?.viewCode;
+  const viewCode = sharedRef?.role === 'view' ? sharedRef.code : undefined;
   const [fallbackText, setFallbackText] = useState<string | null>(null);
   const canShare =
     typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const text = formatGroupSummary(group, {
+    link: viewCode ? sharedLinkUrl(viewCode) : undefined,
+  });
 
-  /** One summary shared or copied; with the link when this browser can make one. */
-  function trackShared(hasLink: boolean) {
-    track('summary_shared');
-    if (hasLink) track('share_link_created');
-  }
-
-  async function copy(text: string, hasLink: boolean) {
+  async function copy() {
     try {
       await navigator.clipboard.writeText(text);
-      trackShared(hasLink);
+      track('summary_shared');
       toast.success('Resumen copiado');
     } catch {
       setFallbackText(text);
     }
   }
 
-  /** Uses the prepared link; builds it now if the click came first. */
-  async function summaryText(): Promise<{ text: string; hasLink: boolean }> {
-    if (sharedRef) {
-      const url = viewCode ? sharedLinkUrl(viewCode) : undefined;
-      return {
-        text: formatGroupSummary(group, { link: url }),
-        hasLink: false,
-      };
-    }
-    const shareLink: ShareLink | null = link ?? (await build());
-    const text = formatGroupSummary(group, {
-      asOf: snapshot ? formatDateTime(snapshot.takenAt) : undefined,
-      link: shareLink?.url,
-    });
-    return { text, hasLink: shareLink !== null };
-  }
-
   async function share() {
-    const { text, hasLink } = await summaryText();
     try {
       await navigator.share({ title: `Resumen de ${group.name}`, text });
-      trackShared(hasLink);
+      track('summary_shared');
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      await copy(text, hasLink);
+      await copy();
     }
   }
 
@@ -130,22 +72,14 @@ function DirectShareSummaryButton({
       <div className='grid gap-1.5'>
         <Button
           variant='outline'
-          onClick={() =>
-            void (canShare
-              ? share()
-              : summaryText().then((s) => copy(s.text, s.hasLink)))
-          }
+          onClick={() => void (canShare ? share() : copy())}
         >
           <Icon /> {canShare ? 'Compartir resumen' : 'Copiar resumen'}
         </Button>
-        {sharedRef ? (
+        {viewCode && (
           <p className='text-sm text-muted-foreground'>
             {SHARED_PRIVACY_NOTICE}
           </p>
-        ) : (
-          isSnapshotLinkSupported() && (
-            <p className='text-sm text-muted-foreground'>{PRIVACY_NOTICE}</p>
-          )
         )}
       </div>
       {fallbackText !== null && (

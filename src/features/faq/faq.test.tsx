@@ -7,7 +7,7 @@ import { QUESTIONS } from './questions';
 vi.mock('@/lib/app-version', () => ({ APP_VERSION: '2026.12.01.2' }));
 
 describe('Preguntas frecuentes', () => {
-  it('muestra el título y las 10 preguntas como ítems expandibles', async () => {
+  it('muestra el título y las 8 preguntas como ítems expandibles', async () => {
     renderWithProviders(undefined, { route: '/preguntas' });
     expect(
       await screen.findByRole('heading', { name: 'Preguntas frecuentes' })
@@ -16,12 +16,10 @@ describe('Preguntas frecuentes', () => {
       screen.getByText('Lo que más nos preguntan sobre Divizy.')
     ).toBeInTheDocument();
     const items = document.querySelectorAll('main details');
-    expect(items).toHaveLength(10);
+    expect(items).toHaveLength(8);
     expect([...items].map((item) => item.id)).toEqual([
       'datos',
       'medicion',
-      'compartir',
-      'editar-compartido',
       'costo',
       'otro-telefono',
       'instalar',
@@ -47,6 +45,24 @@ describe('Preguntas frecuentes', () => {
         )
       );
       expect(screen.getByText(/si nadie lo abre en 12 meses/)).toBeVisible();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('con grupos compartidos, compartir habla de los links del grupo y no de capturas', async () => {
+    vi.stubEnv('VITE_SHARED_GROUPS', 'true');
+    try {
+      renderWithProviders(undefined, { route: '/preguntas#compartir' });
+      await waitFor(() =>
+        expect(document.getElementById('compartir')).toHaveAttribute('open')
+      );
+      const main = screen.getByRole('main');
+      expect(
+        within(document.getElementById('compartir')!).getByText(/link para ver/)
+      ).toBeVisible();
+      expect(document.getElementById('editar-compartido')).not.toBeNull();
+      expect(main).not.toHaveTextContent(/captura|una foto del grupo/i);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -135,8 +151,8 @@ describe('Preguntas frecuentes en la bienvenida', () => {
     const items = document.querySelectorAll('main details');
     expect([...items].map((item) => item.id)).toEqual([
       'datos',
-      'compartir',
       'costo',
+      'otro-telefono',
     ]);
     await user.click(
       within(document.querySelector('main')!).getByRole('link', {

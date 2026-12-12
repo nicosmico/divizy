@@ -90,35 +90,57 @@ describe('Compartir resumen en un grupo propio', () => {
     ).not.toBeChecked();
   });
 
-  it('solo ver: copia el resumen con el link de solo lectura, sin subir nada', async () => {
+  it('solo ver también sube el grupo antes: ya no hay links de captura', async () => {
     const { user, backend } = localSetup();
     const copied = spyClipboard();
     const dialog = await openShareDialog(user);
 
+    expect(
+      within(dialog).getByText(/El grupo se guardará en internet/)
+    ).toBeVisible();
+    expect(
+      within(dialog).queryByRole('button', { name: 'Copiar resumen' })
+    ).toBeNull();
     await user.click(
-      within(dialog).getByRole('button', { name: 'Copiar resumen' })
+      within(dialog).getByRole('button', { name: 'Subir grupo' })
     );
 
+    const copy = await within(dialog).findByRole('button', {
+      name: 'Copiar resumen',
+    });
+    const { viewCode } = backend.groups.get('g1')!.links;
+    await waitFor(() => expect(copy).toBeEnabled());
+    await user.click(copy);
     await waitFor(() =>
       expect(copied).toHaveBeenLastCalledWith(
-        expect.stringMatching(/Ver el detalle: http\S+\/shared#v3\./)
+        expect.stringContaining(
+          `Ver el detalle: ${window.location.origin}/g/${viewCode}`
+        )
       )
     );
-    expect(backend.groups.size).toBe(0);
+    expect(copied).not.toHaveBeenCalledWith(
+      expect.stringContaining('/shared#')
+    );
   });
 
-  it('solo ver: «Copiar link» copia solo el link', async () => {
-    const { user } = localSetup();
+  it('solo ver: después de subirlo, «Copiar link» copia el link para ver', async () => {
+    const { user, backend } = localSetup();
     const copied = spyClipboard();
     const dialog = await openShareDialog(user);
-
     await user.click(
-      within(dialog).getByRole('button', { name: 'Copiar link' })
+      within(dialog).getByRole('button', { name: 'Subir grupo' })
     );
+
+    const copyLink = await within(dialog).findByRole('button', {
+      name: 'Copiar link',
+    });
+    const { viewCode } = backend.groups.get('g1')!.links;
+    await waitFor(() => expect(copyLink).toBeEnabled());
+    await user.click(copyLink);
 
     await waitFor(() =>
       expect(copied).toHaveBeenLastCalledWith(
-        expect.stringMatching(/^http\S+\/shared#v3\.\S+$/)
+        `${window.location.origin}/g/${viewCode}`
       )
     );
     expect(await screen.findByText('Link copiado')).toBeVisible();
@@ -165,18 +187,16 @@ describe('Compartir resumen en un grupo propio', () => {
     ).toBeNull();
   });
 
-  it('sin la bandera copia el resumen directo, como antes', async () => {
+  it('sin la bandera copia el resumen directo, sin link (ya no hay capturas)', async () => {
     vi.stubEnv('VITE_SHARED_GROUPS', 'false');
     const { user } = localSetup();
     const copied = spyClipboard();
     await user.click(
       await screen.findByRole('button', { name: 'Copiar resumen' })
     );
-    await waitFor(() =>
-      expect(copied).toHaveBeenLastCalledWith(
-        expect.stringContaining('Ver el detalle:')
-      )
-    );
+    await waitFor(() => expect(copied).toHaveBeenCalled());
+    expect(copied.mock.lastCall?.[0]).toContain('*Viaje al sur*');
+    expect(copied.mock.lastCall?.[0]).not.toContain('http');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

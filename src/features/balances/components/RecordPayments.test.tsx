@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createSnapshot } from '@/domain';
+import { InMemorySharedBackend } from '@/data/shared';
+import type { Group } from '@/domain';
 import { makeGroup } from '@/domain/test-utils/fixtures';
 import { track } from '@/lib/analytics';
 import { renderWithProviders } from '@/test/render-with-providers';
@@ -186,16 +187,20 @@ describe('Saldos con "Registrar pagos" encendido', () => {
   });
 });
 
-describe('Capturas y "Registrar pagos"', () => {
-  const TAKEN = '2026-11-24T15:00:00.000Z';
-
-  it('una captura sin pagos no muestra la tarjeta ni "Marcar como pagado"', async () => {
-    const snapshot = createSnapshot(debts(), TAKEN);
-    renderWithProviders(undefined, {
-      route: '/shared/g1/balances',
-      snapshots: [snapshot],
-      viewers: { 'snapshot:g1': { none: true } },
+describe('Solo lectura (link para ver) y "Registrar pagos"', () => {
+  async function viewOnly(group: Group) {
+    const backend = new InMemorySharedBackend();
+    const { links } = await backend.phone('ana').create(group);
+    const { user } = renderWithProviders(undefined, {
+      route: `/g/${links.viewCode}`,
+      sharedGateway: backend.phone('me'),
+      viewers: { 'group:g1': { none: true } },
     });
+    await user.click(await screen.findByRole('link', { name: 'Saldos' }));
+  }
+
+  it('sin pagos no muestra la tarjeta ni "Marcar como pagado"', async () => {
+    await viewOnly(debts());
     await screen.findByRole('heading', { name: 'Para quedar al día' });
     expect(card()).not.toBeInTheDocument();
     expect(
@@ -203,13 +208,8 @@ describe('Capturas y "Registrar pagos"', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('una captura con pagos los muestra, solo de lectura', async () => {
-    const snapshot = createSnapshot(debts({ payments: true }), TAKEN);
-    renderWithProviders(undefined, {
-      route: '/shared/g1/balances',
-      snapshots: [snapshot],
-      viewers: { 'snapshot:g1': { none: true } },
-    });
+  it('con pagos los muestra, solo de lectura', async () => {
+    await viewOnly(debts({ payments: true }));
     expect(
       await screen.findByRole('heading', { name: 'Pagos registrados' })
     ).toBeInTheDocument();

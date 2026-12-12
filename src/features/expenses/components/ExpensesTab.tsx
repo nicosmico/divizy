@@ -22,7 +22,7 @@ import {
   useMemberMoods,
   type AvatarMood,
 } from '@/features/members';
-import { useReadOnly } from '@/hooks/use-snapshot-view';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { restoreFocusIfLost } from '@/lib/focus';
 import { plural } from '@/lib/plural';
 import { ExpenseDialog } from './ExpenseDialog';
@@ -35,7 +35,7 @@ const MIN_MEMBERS = 2;
 
 /**
  * Expenses tab: total, compact list by date, and the create / edit dialog.
- * In the read-only view of a snapshot it is just the total and the list: no
+ * Read-only (link para ver) it is just the total and the list: no
  * "Agregar gasto", rows do not open anything.
  */
 export function ExpensesTab() {
@@ -106,7 +106,7 @@ export function ExpensesTab() {
           <h2 className='text-lg font-semibold'>Aún no hay gastos</h2>
           {readOnly ? (
             <p className='max-w-xs text-sm text-muted-foreground'>
-              Cuando esta captura se tomó, el grupo no tenía gastos.
+              Todavía nadie anotó gastos en este grupo.
             </p>
           ) : (
             <>

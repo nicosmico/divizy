@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Opens "Editar grupo" from any screen of a group (not from a snapshot). */
+/** Opens "Editar grupo" from any screen of a group you can edit. */
 export async function openEditGroup(page: Page) {
   await page.getByRole('button', { name: 'Opciones del grupo' }).click();
   await page.getByRole('menuitem', { name: /Editar grupo/ }).click();
