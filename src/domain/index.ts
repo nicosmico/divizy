@@ -183,6 +183,8 @@ export {
 export { withoutMissingMembers } from './repair-expense';
 export {
   partitionValidEntities,
+  salvageGroup,
+  SALVAGED_GROUP_NAME,
   type EntityPartition,
   type InvalidEntity,
 } from './valid-entities';

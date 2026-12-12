@@ -47,6 +47,9 @@ import {
 const VIEW_ONLY_COPY_NOTICE =
   'Se crea un grupo nuevo en tu teléfono con los gastos y pagos de ahora. Es una copia aparte: lo que cambies no le llega al grupo compartido, y lo que cambie el grupo no aparece en tu copia.';
 
+const DAMAGED_GROUP_NOTICE =
+  'Este grupo tiene datos dañados. Puedes ver lo que sí sirve y hacer una copia editable.';
+
 const VIEW_ONLY_TABS = [
   { to: 'expenses', label: 'Gastos' },
   { to: 'balances', label: 'Saldos' },
@@ -94,8 +97,8 @@ export function GroupLayout() {
 
   const ref = shared?.ref ?? null;
   const canInvite = !ref && sharedGroupsEnabled();
-  // Opened with the link para ver: the read-only mode of snapshots.
-  const viewOnly = ref?.role === 'view';
+  // Opened with the link para ver, or the group's own data is broken.
+  const viewOnly = ref?.role === 'view' || !!shared?.damaged;
   if (viewOnly && pathname.endsWith('/members')) {
     return <Navigate to={`/groups/${group.id}/expenses`} replace />;
   }
@@ -176,12 +179,22 @@ export function GroupLayout() {
 
               {viewOnly && <ViewingAs />}
 
+              {shared?.damaged && (
+                <p
+                  role='alert'
+                  className='rounded-card border border-negative/40 bg-card p-3 text-sm font-medium'
+                >
+                  {DAMAGED_GROUP_NOTICE}
+                </p>
+              )}
+
               {shared && (
                 <SharedStatusNotices
                   group={group}
                   state={shared.state}
                   invalid={shared.invalid}
                   connection={live.connection}
+                  canEdit={ref?.role === 'edit' && !shared.damaged}
                 />
               )}
 

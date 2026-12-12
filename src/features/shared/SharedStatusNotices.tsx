@@ -1,8 +1,10 @@
 import { CloudOff, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 
+import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
 import {
+  formatAmount,
   removeExpense,
   removePayment,
   withoutMissingMembers,
@@ -19,6 +21,7 @@ import {
 } from '@/features/groups/data';
 import type { OfflineEntity } from '@/data/shared';
 import { plural } from '@/lib/plural';
+import { invalidNoticeTitle } from './invalid-notice';
 
 export const OFFLINE_NOTICE =
   'Sin conexión: los gastos que agregues se subirán cuando vuelva la señal.';
@@ -56,17 +59,31 @@ export function SharedStatusNotices({
   state,
   invalid,
   connection,
+  canEdit,
 }: {
   group: Group;
   state: SharedGroupState;
   invalid: InvalidEntity[];
   connection: SharedConnection;
+  /** Edit link: Revisar, Descartar and Eliminar. */
+  canEdit: boolean;
 }) {
   const { sharedStore } = useServices();
   const operation = useGroupOperation(group.id);
   const [reviewing, setReviewing] = useState<Expense | null>(null);
+  const [viewing, setViewing] = useState<InvalidEntity | null>(null);
 
   const mine = new Set(state.addedOffline);
+  // Someone else's (or older) invalid data: set aside for everyone (#43).
+  const others = invalid.filter((e) => !mine.has(idOf(e)));
+
+  async function remove(entity: InvalidEntity) {
+    const id = idOf(entity);
+    await operation.run((g) =>
+      entity.kind === 'expense' ? removeExpense(g, id) : removePayment(g, id)
+    );
+  }
+
   const notSaved: NotSaved[] = [
     ...invalid
       .filter((e) => mine.has(idOf(e)))
@@ -100,7 +117,50 @@ export function SharedStatusNotices({
           {connection === 'quota' ? QUOTA_NOTICE : OFFLINE_NOTICE}
         </p>
       )}
-      {notSaved.length > 0 && (
+      {others.length > 0 && (
+        <section
+          role='alert'
+          aria-label='Datos inválidos'
+          className='grid gap-3 rounded-card border border-negative/40 bg-card p-3 text-sm'
+        >
+          <p className='flex items-center gap-2 font-medium'>
+            <TriangleAlert
+              aria-hidden='true'
+              className='size-4 shrink-0 text-negative'
+            />
+            {invalidNoticeTitle(others)}
+          </p>
+          <ul className='grid gap-3'>
+            {others.map((entity) => (
+              <li key={idOf(entity)} className='grid gap-2'>
+                <p className='break-words'>
+                  {describe(entity)}: {entity.error.message}
+                </p>
+                <div className='flex flex-wrap gap-2'>
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={() => setViewing(entity)}
+                  >
+                    Ver
+                  </Button>
+                  {canEdit && (
+                    <Button
+                      size='sm'
+                      variant='outline'
+                      disabled={connection !== 'online' || operation.isPending}
+                      onClick={() => void remove(entity)}
+                    >
+                      Eliminar
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {canEdit && notSaved.length > 0 && (
         <section
           role='alert'
           aria-label='Cambios que no se pudieron guardar'
@@ -161,6 +221,11 @@ export function SharedStatusNotices({
           </ul>
         </section>
       )}
+      <InvalidEntityDialog
+        group={group}
+        entity={viewing}
+        onClose={() => setViewing(null)}
+      />
       <ExpenseDialog
         group={group}
         target={reviewing}
@@ -168,5 +233,56 @@ export function SharedStatusNotices({
         onClose={() => setReviewing(null)}
       />
     </>
+  );
+}
+
+/** Read-only view of an expense or payment that is not being counted. */
+function InvalidEntityDialog({
+  group,
+  entity,
+  onClose,
+}: {
+  group: Group;
+  entity: InvalidEntity | null;
+  onClose: () => void;
+}) {
+  if (!entity) return null;
+  const nameOf = (id: string) =>
+    group.members.find((m) => m.id === id)?.name ?? 'alguien que ya no está';
+  const rows: [string, string][] =
+    entity.kind === 'expense'
+      ? [
+          ['Descripción', entity.expense.description],
+          ['Monto', formatAmount(entity.expense.amount, group.currency)],
+          ['Pagó', nameOf(entity.expense.payerId)],
+          [
+            'Entre',
+            entity.expense.split.participantIds.map(nameOf).join(', ') ||
+              'nadie',
+          ],
+          ['Fecha', entity.expense.date],
+        ]
+      : [
+          ['Monto', formatAmount(entity.payment.amount, group.currency)],
+          ['De', nameOf(entity.payment.fromId)],
+          ['Para', nameOf(entity.payment.toId)],
+          ['Fecha', entity.payment.date],
+        ];
+  return (
+    <ResponsiveDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={entity.kind === 'expense' ? 'Gasto no contado' : 'Pago no contado'}
+      description={entity.error.message}
+    >
+      <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 pb-2 text-sm'>
+        {rows.map(([label, value]) => (
+          <div key={label} className='contents'>
+            <dt className='text-muted-foreground'>{label}</dt>
+            <dd className='break-words'>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </ResponsiveDialog>
   );
 }

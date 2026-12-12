@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { SharedGroupRef } from '@/data/shared';
 import {
   partitionValidEntities,
+  salvageGroup,
   type Group,
   type GroupId,
   type InvalidEntity,
@@ -35,6 +36,11 @@ export interface UseGroupResult {
     ref: SharedGroupRef;
     state: SharedGroupState;
     invalid: InvalidEntity[];
+    /**
+     * The group's own name, currency or members are broken: `data` is what
+     * could be salvaged (`salvageGroup`) and the group is shown read-only.
+     */
+    damaged: boolean;
   } | null;
 }
 
@@ -54,32 +60,34 @@ export function useGroup(groupId: GroupId): UseGroupResult {
   const sharedId = local.data === null && ref ? ref.groupId : null;
   const state = useSharedGroupState(sharedId);
   const raw = state.snapshot?.group;
-  // Only what passes the domain is counted. A broken name, currency or
-  // member list is shown as is for now.
-  const partition = useMemo(
-    () => (raw ? partitionValidEntities(raw) : null),
-    [raw]
-  );
+  // Only what passes the domain is counted (ADR 0015). A broken name,
+  // currency or member list shows what could be salvaged.
+  const partition = useMemo(() => {
+    if (!raw) return null;
+    const result = partitionValidEntities(raw);
+    return result.ok
+      ? { group: result.group, invalid: result.invalid, damaged: false }
+      : { group: salvageGroup(raw), invalid: NO_INVALID, damaged: true };
+  }, [raw]);
 
   if (local.isPending || refPending) {
     return { data: undefined, isPending: true, shared: null };
   }
   if (local.data) return { data: local.data, isPending: false, shared: null };
   if (!ref) return { data: null, isPending: false, shared: null };
-  if (raw && partition) {
-    return partition.ok
-      ? {
-          data: partition.group,
-          isPending: false,
-          shared: { ref, state, invalid: partition.invalid },
-        }
-      : {
-          data: raw,
-          isPending: false,
-          shared: { ref, state, invalid: NO_INVALID },
-        };
+  if (partition) {
+    return {
+      data: partition.group,
+      isPending: false,
+      shared: {
+        ref,
+        state,
+        invalid: partition.invalid,
+        damaged: partition.damaged,
+      },
+    };
   }
-  const shared = { ref, state, invalid: NO_INVALID };
+  const shared = { ref, state, invalid: NO_INVALID, damaged: false };
   if (state.error) return { data: null, isPending: false, shared };
   return { data: undefined, isPending: true, shared };
 }
