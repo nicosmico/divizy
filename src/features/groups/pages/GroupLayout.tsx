@@ -35,6 +35,7 @@ import { SharedStatusNotices } from '@/features/shared/SharedStatusNotices';
 import { sharedGroupsEnabled } from '@/lib/flags';
 import { DeleteGroupDialog } from '../components/DeleteGroupDialog';
 import { GroupNotFound } from '../components/GroupNotFound';
+import { EXPIRED_GROUP_MESSAGE } from '../components/SharedGroupCard';
 import { EditGroupDialog } from '../components/EditGroupDialog';
 import {
   CurrentSharedContext,
@@ -42,6 +43,7 @@ import {
   sharedConnection,
   SharedLiveContext,
   useGroup,
+  useDailyRenewal,
   useOnline,
   useServices,
   ViewerProvider,
@@ -72,6 +74,8 @@ export function GroupLayout() {
   const { now } = useServices();
   const { pathname } = useLocation();
   const online = useOnline();
+  // A Shared group this phone can read: keep it from being deleted.
+  useDailyRenewal(shared?.state.snapshot ? groupId : null);
   const sharedState = shared?.state;
   const live = useMemo<SharedLive>(
     () => ({
@@ -99,7 +103,17 @@ export function GroupLayout() {
       </div>
     );
   }
-  if (!group) return <GroupNotFound />;
+  if (!group) {
+    return (
+      <GroupNotFound
+        message={
+          shared?.state.error?.code === 'not-found'
+            ? EXPIRED_GROUP_MESSAGE
+            : undefined
+        }
+      />
+    );
+  }
 
   const ref = shared?.ref ?? null;
   const canInvite = !ref && sharedGroupsEnabled();

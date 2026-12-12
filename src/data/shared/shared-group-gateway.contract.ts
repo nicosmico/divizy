@@ -460,5 +460,15 @@ export function describeSharedGroupGatewayContract(
       const changes = await ana.gateway.listChanges(groupId);
       expect(changes).toMatchObject([{ at: T1, summary: 'agregó' }]);
     });
+
+    it('cualquier miembro renueva la fecha de borrado; alguien de afuera no', async () => {
+      const { b, ana, links, groupId } = await setup();
+      const caro = await b.phone();
+      await caro.gateway.join(links.viewCode);
+      await expect(caro.gateway.renew(groupId)).resolves.toBeUndefined();
+      await expect(ana.gateway.renew(groupId)).resolves.toBeUndefined();
+      const outsider = await b.phone();
+      await expectCode(outsider.gateway.renew(groupId), 'permission-denied');
+    });
   });
 }

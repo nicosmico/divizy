@@ -1,15 +1,35 @@
 import { Link } from 'react-router';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { SharedGroupRef } from '@/data/shared';
-import { useSharedGroupState } from '../data';
+import { useForgetSharedRef, useSharedGroupState } from '../data';
 import { GroupCard } from './GroupCard';
+
+export const EXPIRED_GROUP_MESSAGE =
+  'Este grupo se borró porque nadie lo abrió en 12 meses.';
 
 /** A Shared group in Mis grupos, with its live data. */
 export function SharedGroupCard({ sharedRef }: { sharedRef: SharedGroupRef }) {
   const { snapshot, error } = useSharedGroupState(sharedRef.groupId);
+  const forget = useForgetSharedRef();
   if (snapshot) return <GroupCard group={snapshot.group} shared />;
+  if (error?.code === 'not-found') {
+    return (
+      <Card className='flex-row items-center justify-between gap-3 rounded-card p-[1.125rem] text-sm text-muted-foreground'>
+        <p>{EXPIRED_GROUP_MESSAGE}</p>
+        <Button
+          variant='outline'
+          size='sm'
+          className='shrink-0'
+          onClick={() => void forget(sharedRef.groupId)}
+        >
+          Quitar
+        </Button>
+      </Card>
+    );
+  }
   if (error) {
     return (
       <Link

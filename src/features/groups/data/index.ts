@@ -35,6 +35,7 @@ export {
   sharedLinkUrl,
   useOnline,
   useConvertToShared,
+  useForgetSharedRef,
   useLeaveShared,
   useRotateLink,
   useSharedChanges,
@@ -44,3 +45,4 @@ export {
   type SharedConnection,
 } from './shared';
 export type { SharedGroupState } from './shared-store';
+export { RENEWAL_KEY, renewalDue, useDailyRenewal } from './renewal';

@@ -17,7 +17,6 @@
     "chevron-down.js": 200,
     "chevron-left.js": 200,
     "copy.js": 300,
-    "dates.js": 10600,
     "dist.js": 11000,
     "download.js": 300,
     "ellipsis-vertical.js": 300,
@@ -25,8 +24,9 @@
     "example-group.js": 700,
     "expenses.js": 5800,
     "explanation.js": 8300,
-    "faq.js": 3200,
+    "faq.js": 3700,
     "firestore-shared-group-gateway.js": 216000,
+    "flags.js": 200,
     "focus.js": 700,
     "groups.js": 9800,
     "index.css": 11000,
@@ -40,6 +40,7 @@
     "shared.js": 1200,
     "skeleton.js": 300,
     "tslib.es6.js": 700,
+    "use-snapshot-view.js": 10300,
     "workbox-window.prod.es5.js": 2500
   }
 }

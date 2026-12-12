@@ -195,3 +195,28 @@ export const QUESTIONS: readonly Question[] = [
     ),
   },
 ];
+
+/**
+ * Questions about Shared groups (ADR 0015). Shown only while
+ * `VITE_SHARED_GROUPS` is on; the launch (#47) folds them into `QUESTIONS`.
+ */
+export const SHARED_QUESTIONS: readonly Question[] = [
+  {
+    id: 'compartido-borrado',
+    question: '¿Un grupo compartido se borra alguna vez?',
+    answer: (
+      <>
+        <p>
+          Sí, si nadie lo abre en 12 meses. Cada vez que alguien del grupo lo
+          abre, el plazo vuelve a empezar, así que un grupo que se usa no se
+          borra nunca.
+        </p>
+        <p>
+          Una vez al mes borramos los grupos compartidos vencidos, con sus links
+          y su historial de cambios. Los grupos que solo están en tu teléfono no
+          se borran: siguen siendo solo tuyos.
+        </p>
+      </>
+    ),
+  },
+];

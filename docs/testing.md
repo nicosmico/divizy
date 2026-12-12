@@ -113,6 +113,12 @@ Determinismo: datos de `e2e/seed.ts`, reloj fijo con `page.clock.setFixedTime` (
 
 `firestore-tests/rules.test.ts` prueba `firestore.rules` contra el emulador de Firestore con `@firebase/rules-unit-testing`: sigue la traza de acceso de la ADR 0015 paso a paso (crear el grupo, entrar con cada link, cambiar un link) y suma los ataques (fichas con otro rol, invites falsificados, leer los códigos sin editar). `firestore-tests/firestore-shared-group-gateway.test.ts` corre la suite de contrato de `SharedGroupGateway` contra los emuladores de Firestore y Auth (cada teléfono es una app de Firebase propia; sin conexión se simula con `disableNetwork`). `npm run test:rules` levanta los emuladores con `firebase emulators:exec` (necesita Java 21 o superior) y corre en su propio job de CI. El proyecto es `demo-divizy`: nunca toca el proyecto real.
 
+`firestore-tests/cleanup-shared.test.ts` prueba `scripts/cleanup-shared.mjs` (la limpieza mensual, #46) con el Admin SDK contra el mismo emulador: borra los grupos vencidos con sus subcolecciones, los invites sin grupo y los cambios vencidos, y deja lo vigente.
+
+## Limpieza mensual de grupos compartidos
+
+`.github/workflows/cleanup-shared.yml` corre el día 1 de cada mes (y a mano con «Run workflow») y ejecuta `node scripts/cleanup-shared.mjs`, que escribe en el log cuántos grupos, invites y cambios borró. Necesita el secreto del repo `FIREBASE_CLEANUP_SERVICE_ACCOUNT` con la llave JSON de una cuenta de servicio propia con el rol **Cloud Datastore User** en el proyecto `divizy` (no la de CI, que solo despliega reglas e índices). Sin el secreto, el job falla con un aviso.
+
 ## Proyectos de Playwright
 
 `e2e/playwright.config.ts` define `chromium` (desktop), `mobile` (iPhone 13 emulado sobre Chromium) y `mobile-webkit` (iPhone 13 sobre WebKit real). `mobile-webkit` corre en CI (`CI` definida), donde el workflow instala `chromium webkit`. Localmente se omite, porque requiere `npx playwright install webkit`; para incluirlo, `PW_WEBKIT=1 npm run test:e2e`. El test de sin conexión se salta en WebKit (`setOffline` con service worker no es confiable ahí). El proyecto `visual` se describe en "Regresión visual".
