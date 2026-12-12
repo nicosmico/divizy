@@ -108,7 +108,8 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
   }
 
   async create(
-    group: Group
+    group: Group,
+    history: NewSharedChange[] = []
   ): Promise<{ ref: SharedGroupRef; links: SharedGroupLinks }> {
     this.requireOnline();
     const groupId = group.id;
@@ -120,7 +121,7 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
       doc: clone(toSharedDoc({ ...group, id: groupId })),
       links,
       members: new Map([[this.uid, { code: links.editCode, role: 'edit' }]]),
-      changes: [],
+      changes: history.map((c) => ({ id: nanoid(), ...clone(c) })),
       renewals: [],
     });
     this.backend.invites.set(links.editCode, { groupId, role: 'edit' });

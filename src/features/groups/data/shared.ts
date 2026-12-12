@@ -13,8 +13,14 @@ import {
   type SharedGroupLinks,
   type SharedGroupRef,
   type SharedRole,
+  type NewSharedChange,
 } from '@/data/shared';
-import { linksRotatedChange, type GroupId } from '@/domain';
+import {
+  historyBeforeSharing,
+  linksRotatedChange,
+  type Group,
+  type GroupId,
+} from '@/domain';
 import { track } from '@/lib/analytics';
 import { groupKeys } from './query-keys';
 import { useServices } from './services';
@@ -114,6 +120,10 @@ export function sharedLinkUrl(code: string): string {
   return `${window.location.origin}/g/${code}`;
 }
 
+/** «Invitar a editar» failed: nothing changed locally. */
+export const CONVERT_FAILED_MESSAGE =
+  'No pudimos subir el grupo. Revisa tu conexión e inténtalo de nuevo. Tu grupo no cambió.';
+
 /** How long the converted group stays followed until its screen takes over. */
 const HANDOVER_MS = 2000;
 /** Gives up waiting for the first snapshot (the screen then shows loading). */
@@ -143,8 +153,22 @@ function firstSnapshot(store: SharedGroupStore, groupId: GroupId) {
  * id). Resolves the links, or `null` after a failure.
  */
 export function useConvertToShared() {
-  const { repository, sharedRefs, sharedGateway, sharedStore } = useServices();
+  const { repository, sharedRefs, sharedGateway, sharedStore, viewers, now } =
+    useServices();
   const queryClient = useQueryClient();
+
+  /** What was done while it was local, on behalf of this phone's Viewer. */
+  async function historyOf(group: Group): Promise<NewSharedChange[]> {
+    const choice = await viewers
+      .get({ kind: 'group', id: group.id })
+      .catch(() => null);
+    const viewerMemberId =
+      choice && 'memberId' in choice ? choice.memberId : null;
+    return historyBeforeSharing(group, now()).map((c) => ({
+      ...c,
+      viewerMemberId,
+    }));
+  }
 
   const mutation = useMutation({
     mutationFn: async (groupId: GroupId): Promise<SharedGroupLinks | null> => {
@@ -152,7 +176,10 @@ export function useConvertToShared() {
         const group = await repository.get(groupId);
         if (!group) return null;
         const gateway = await sharedGateway();
-        const { ref, links } = await gateway.create(group);
+        const { ref, links } = await gateway.create(
+          group,
+          await historyOf(group)
+        );
         await sharedRefs.set(ref);
         queryClient.setQueryData(sharedKeys.links(groupId), links);
         // Start following it before the local copy goes, so the screen

@@ -139,6 +139,9 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
   const [shownRevision, setShownRevision] = useState<number | null>(() =>
     expense ? revisionOf(expense) : null
   );
+  /** The values reloaded by the last conflict: Guardar waits for a change. */
+  const [conflictValues, setConflictValues] =
+    useState<ExpenseFormValues | null>(null);
   const [conflict, setConflict] = useState<{
     message: string;
     reload: Expense | null;
@@ -183,10 +186,11 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
     setShownRevision(liveRevision);
     setConflict({
       message: live
-        ? 'Alguien cambió este gasto mientras lo editabas. Tus cambios no se guardaron.'
+        ? 'Alguien cambió este gasto mientras lo editabas y tu edición no se guardó. Ya ves su versión: vuelve a hacer tus cambios.'
         : 'Alguien eliminó este gasto mientras lo editabas.',
       reload: live ?? null,
     });
+    setConflictValues(live ? initialValues(group, live) : null);
   }
   useEffect(() => {
     if (conflict) track('edit_conflict_shown');
@@ -397,6 +401,10 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
   // Offline in a Shared group only adding works (spec, "Sin conexión").
   const gone = !!conflict && !conflict.reload;
   const blocked = (Boolean(expense) && needsConnection) || gone;
+  // Their version is on screen: there is nothing to save until it changes.
+  const nothingToSave =
+    conflictValues !== null &&
+    JSON.stringify(values) === JSON.stringify(conflictValues);
   const blockedHintId = useId();
 
   return (
@@ -659,7 +667,7 @@ export function ExpenseForm({ group, expense, onDone }: ExpenseFormProps) {
           </Button>
           <Button
             type='submit'
-            disabled={busy || blocked}
+            disabled={busy || blocked || nothingToSave}
             aria-describedby={blocked && !gone ? blockedHintId : undefined}
           >
             Guardar

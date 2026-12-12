@@ -1,4 +1,4 @@
-import { Clock, Plus } from 'lucide-react';
+import { CloudUpload, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -321,13 +321,7 @@ function ExpenseRow({
         </span>
         <span className='flex shrink-0 flex-col items-end gap-0.5 text-right'>
           <span className='flex items-center gap-1 font-semibold tabular-nums'>
-            {pending && (
-              <Clock
-                role='img'
-                aria-label='Por subir'
-                className='size-3.5 text-muted-foreground'
-              />
-            )}
+            {pending && <PendingUploadMark />}
             {formatAmount(expense.amount, group.currency)}
           </span>
           {share !== undefined && (
@@ -352,5 +346,27 @@ function ExpenseRow({
     >
       {content}
     </button>
+  );
+}
+
+/**
+ * A Pending expense (saved on this phone, waiting for a connection): a cloud
+ * with an arrow and a dot that pulses while it waits (static with reduced
+ * motion).
+ */
+function PendingUploadMark() {
+  return (
+    <span
+      role='img'
+      aria-label='Pendiente de subir'
+      title='Pendiente de subir: se sube solo cuando vuelva la conexión'
+      className='relative inline-flex text-muted-foreground'
+    >
+      <CloudUpload aria-hidden className='size-4' />
+      <span
+        aria-hidden
+        className='absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary motion-safe:animate-pulse'
+      />
+    </span>
   );
 }

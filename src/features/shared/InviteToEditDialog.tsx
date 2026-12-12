@@ -8,14 +8,16 @@ import {
 import { Button } from '@/components/ui/button';
 import type { SharedGroupLinks } from '@/data/shared';
 import type { Group } from '@/domain';
-import { useConvertToShared } from '@/features/groups/data';
+import {
+  CONVERT_FAILED_MESSAGE,
+  useConvertToShared,
+} from '@/features/groups/data';
 import { SharedLinks } from './SharedLinks';
 
 export const INVITE_TO_EDIT_NOTICE =
   'Las personas con el link podrán ver y editar los nombres, gastos y pagos. El grupo se guardará en internet.';
 
-export const CONVERT_FAILED_MESSAGE =
-  'No pudimos subir el grupo. Revisa tu conexión e inténtalo de nuevo. Tu grupo no cambió.';
+export { CONVERT_FAILED_MESSAGE } from '@/features/groups/data';
 
 /**
  * «Invitar a editar» (story 1 of the Phase 5 spec): confirms, uploads the

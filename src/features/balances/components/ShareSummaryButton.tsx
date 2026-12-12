@@ -21,6 +21,8 @@ import {
 } from '@/features/share';
 import { track } from '@/lib/analytics';
 import { formatDateTime } from '@/lib/dates';
+import { sharedGroupsEnabled } from '@/lib/flags';
+import { ChooseAccessShareButton } from './ChooseAccessShareButton';
 
 const PRIVACY_NOTICE =
   'Incluye un link de solo lectura. Quien lo tenga verá los nombres, gastos y pagos del grupo.';
@@ -40,6 +42,25 @@ const SHARED_PRIVACY_NOTICE =
  * capture. In a Shared group (ADR 0015) the link is its link para ver.
  */
 export function ShareSummaryButton({
+  group,
+  snapshot,
+}: {
+  group: Group;
+  snapshot?: Snapshot | null;
+}) {
+  const sharedRef = useCurrentShared();
+  // Whoever can edit (or owns the local group) chooses which link goes.
+  const chooses =
+    sharedGroupsEnabled() && !snapshot && sharedRef?.role !== 'view';
+  return chooses ? (
+    <ChooseAccessShareButton group={group} />
+  ) : (
+    <DirectShareSummaryButton group={group} snapshot={snapshot} />
+  );
+}
+
+/** Without a choice: a capture, a viewer, or shared groups turned off. */
+function DirectShareSummaryButton({
   group,
   snapshot,
 }: {

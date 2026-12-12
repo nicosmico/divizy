@@ -96,6 +96,18 @@ describe('formatGroupSummary', () => {
     ]);
   });
 
+  it.each([
+    ['view', 'Ver el detalle: https://divizy.web.app/g/abc'],
+    ['edit', 'Ver y editar el grupo: https://divizy.web.app/g/abc'],
+  ] as const)('el link para %s cierra con «%s»', (access, last) => {
+    const group = makeGroup({ name: 'Asado', members: ['Ana'] });
+    const text = formatGroupSummary(group, {
+      link: 'https://divizy.web.app/g/abc',
+      access,
+    });
+    expect(text.split('\n').at(-1)).toBe(last);
+  });
+
   it('sin opciones el texto no lleva fecha ni link', () => {
     const group = makeGroup({ name: 'Asado', members: ['Ana'] });
     const text = formatGroupSummary(group);

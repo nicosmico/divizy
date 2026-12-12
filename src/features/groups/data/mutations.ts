@@ -131,10 +131,33 @@ function addedEntity(prev: Group, next: Group): OfflineEntity | null {
  * `guard` refused the latest version: someone else changed it first. No toast:
  * the form says it (spec, "Concurrencia").
  */
+/** How long adding waits for the server before it goes as a Pending expense. */
+export const ADD_WAIT_MS = 4000;
+
+/** Rejects with `unavailable` when `promise` takes longer than `ms`. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new SharedGroupError('unavailable', 'No answer')),
+      ms
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
 export const CONFLICT: InfrastructureError = {
   code: 'conflict',
   message:
-    'Alguien cambió este gasto mientras lo editabas. Tus cambios no se guardaron.',
+    'Alguien cambió este gasto mientras lo editabas y tu edición no se guardó. Ya ves su versión: vuelve a hacer tus cambios.',
 };
 
 export interface RunOptions {
@@ -235,7 +258,10 @@ export function useGroupOperation(groupId: GroupId) {
     operation: GroupOperation,
     options: RunOptions
   ): Promise<OperationResult> {
-    if (options.offlineAdd && sharedStore.getState(groupId).outage) {
+    const knownOffline =
+      Boolean(sharedStore.getState(groupId).outage) ||
+      (typeof navigator !== 'undefined' && !navigator.onLine);
+    if (options.offlineAdd && knownOffline) {
       const offline = await runOfflineAdd(operation);
       if (offline) return offline;
     }
@@ -245,7 +271,7 @@ export function useGroupOperation(groupId: GroupId) {
     try {
       const gateway = await sharedGateway();
       const viewer = await viewerMemberId();
-      const result = await gateway.transact(
+      const transaction = gateway.transact(
         groupId,
         (current) => {
           previous = current;
@@ -259,6 +285,12 @@ export function useGroupOperation(groupId: GroupId) {
           change: (current, next) => changeOf(current, next, viewer),
         }
       );
+      // A connection that just dropped is not noticed at once, and a
+      // transaction waits for the server: an add stops waiting and goes as a
+      // Pending expense (same id, so a late commit is the same write).
+      const result = await (options.offlineAdd
+        ? withTimeout(transaction, ADD_WAIT_MS)
+        : transaction);
       if (!result.ok) return { ok: false, error: CONFLICT };
       if (domainError) return { ok: false, error: domainError };
       if (!previous) throw new SharedGroupError('unavailable');

@@ -16,7 +16,9 @@ export type ChangeKind =
   | 'currency_changed'
   | 'record_payments_on'
   | 'record_payments_off'
-  | 'links_rotated';
+  | 'links_rotated'
+  | 'group_created'
+  | 'group_shared';
 
 export interface ChangeDescription {
   kind: ChangeKind;
@@ -156,6 +158,55 @@ export function linksRotatedChange(role: 'edit' | 'view'): ChangeDescription {
         ? 'cambió el link para editar'
         : 'cambió el link para ver',
   };
+}
+
+/** A History line with its time (ISO). */
+export interface DatedChange extends ChangeDescription {
+  at: string;
+}
+
+function namesList(names: string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+}
+
+/**
+ * The History of changes of a local group at the moment it is shared (#47):
+ * a local group keeps no log, so it is rebuilt from what it has now. The
+ * group's creation (with its current members), each expense and payment at
+ * its `createdAt`, and the sharing itself at `sharedAt`, oldest first. Edits
+ * and deletions made before sharing are not known and are left out.
+ */
+export function historyBeforeSharing(
+  group: Group,
+  sharedAt: string
+): DatedChange[] {
+  const members = group.members.map((m) => m.name);
+  const created: DatedChange = {
+    at: group.createdAt,
+    kind: 'group_created',
+    summary:
+      members.length > 0
+        ? `creó el grupo con ${namesList(members)}`
+        : 'creó el grupo',
+  };
+  const entities: DatedChange[] = [
+    ...group.expenses.map((e) => ({
+      at: e.createdAt,
+      kind: 'expense_added' as const,
+      summary: `agregó ${expenseText(e, group)}`,
+    })),
+    ...group.payments.map((p) => ({
+      at: p.createdAt,
+      kind: 'payment_added' as const,
+      summary: `registró ${paymentText(p, group, group)}`,
+    })),
+  ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  return [
+    created,
+    ...entities,
+    { at: sharedAt, kind: 'group_shared', summary: 'invitó a editar el grupo' },
+  ];
 }
 
 /** «Ana eliminó Supermercado $10.000»; without a known Viewer, «Alguien …». */

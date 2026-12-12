@@ -12,7 +12,7 @@ import { renderWithProviders } from '@/test/render-with-providers';
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), captureError: vi.fn() }));
 
 const CHANGED =
-  'Alguien cambió este gasto mientras lo editabas. Tus cambios no se guardaron.';
+  'Alguien cambió este gasto mientras lo editabas y tu edición no se guardó. Ya ves su versión: vuelve a hacer tus cambios.';
 
 const group = makeGroup({
   members: ['Ana', 'Beto'],
@@ -75,6 +75,26 @@ describe('Editar el mismo gasto a la vez', () => {
 
     expect(await within(dialog).findByText(CHANGED)).toBeVisible();
     await waitFor(() => expect(description).toHaveValue('Pan de Ana'));
+  });
+
+  it('tras el aviso, Guardar queda deshabilitado hasta que vuelvas a cambiar algo', async () => {
+    const { ana, dialog, user } = await setup();
+    const description = within(dialog).getByLabelText('Descripción');
+    await user.clear(description);
+    await user.type(description, 'Pan amasado');
+
+    await anaRenames(ana, 'Pan de Ana');
+
+    await within(dialog).findByText(CHANGED);
+    const save = within(dialog).getByRole('button', { name: 'Guardar' });
+    await waitFor(() => expect(save).toBeDisabled());
+
+    await user.type(description, ' y queso');
+    expect(save).toBeEnabled();
+
+    await user.clear(description);
+    await user.type(description, 'Pan de Ana');
+    expect(save).toBeDisabled();
   });
 
   it('si el otro guarda justo antes, la transacción no escribe y gana el primero', async () => {

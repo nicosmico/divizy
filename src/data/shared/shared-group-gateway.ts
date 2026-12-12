@@ -98,9 +98,14 @@ export type OfflineEntity =
  * suite (`shared-group-gateway.contract.ts`).
  */
 export interface SharedGroupGateway {
-  /** Uploads a local group as a new Shared group with the same id; this phone enters with edit. */
+  /**
+   * Uploads a local group as a new Shared group with the same id; this phone
+   * enters with edit. `history` (what was done while it was local) goes to
+   * the History of changes right after.
+   */
   create(
-    group: Group
+    group: Group,
+    history?: NewSharedChange[]
   ): Promise<{ ref: SharedGroupRef; links: SharedGroupLinks }>;
 
   /** Enters with a link's code. Idempotent; a viewer that opens the edit link becomes an editor. */
