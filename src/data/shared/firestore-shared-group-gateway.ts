@@ -1,5 +1,8 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+} from 'firebase/app-check';
 import { getAuth, signInAnonymously, type Auth } from 'firebase/auth';
 import {
   collection,
@@ -479,7 +482,7 @@ export function createFirestoreSharedGroupGateway(): FirestoreSharedGroupGateway
     shouldUseAppCheck(recaptchaSiteKey, window.location.hostname)
   ) {
     initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider(recaptchaSiteKey),
+      provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey),
       isTokenAutoRefreshEnabled: true,
     });
   }

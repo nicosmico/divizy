@@ -1,5 +1,5 @@
 /**
- * Hosts where the reCAPTCHA v3 key works (its allowed domains). PR previews
+ * Hosts where the reCAPTCHA Enterprise key works (its allowed domains). PR previews
  * and localhost are left out: reCAPTCHA would reject them, and App Check is
  * not needed to try the app there.
  */
