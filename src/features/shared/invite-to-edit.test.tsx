@@ -300,7 +300,11 @@ describe('Un grupo compartido', () => {
   });
 
   it('sin permiso para editar, la operación avisa y no cambia nada', async () => {
-    const { backend, phone, sharedRefRepository } = await sharedSetup('view');
+    // The server only lets this phone view, but its saved ref still says edit.
+    const { backend, phone, links } = await sharedSetup('view');
+    const sharedRefRepository = new InMemorySharedGroupRefRepository([
+      { groupId: 'g1', code: links.viewCode, role: 'edit' },
+    ]);
     const { user } = renderWithProviders(undefined, {
       route: '/groups/g1/expenses',
       sharedGateway: phone,

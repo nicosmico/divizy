@@ -30,6 +30,9 @@ const LinkSnapshotPage = lazy(() =>
 const SavedSnapshotPage = lazy(() =>
   import('@/features/share').then((m) => ({ default: m.SavedSnapshotPage }))
 );
+const JoinSharedPage = lazy(() =>
+  import('@/features/shared').then((m) => ({ default: m.JoinSharedPage }))
+);
 const FaqPage = lazy(() =>
   import('@/features/faq').then((m) => ({ default: m.FaqPage }))
 );
@@ -62,6 +65,8 @@ export function AppRoutes() {
             <Route path='expenses' element={<ExpensesTab />} />
             <Route path='balances' element={<BalancesTab />} />
           </Route>
+          {/* Shared groups (ADR 0015): enter with a link's code. */}
+          <Route path='g/:code' element={<JoinSharedPage />} />
           <Route path='preguntas' element={<FaqPage />} />
           <Route path='*' element={<NotFoundPage />} />
         </Route>
