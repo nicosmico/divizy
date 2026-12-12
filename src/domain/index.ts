@@ -171,6 +171,13 @@ export {
 } from './copy-snapshot';
 export { revisionOf } from './revision';
 export {
+  changeSentence,
+  describeChange,
+  linksRotatedChange,
+  type ChangeDescription,
+  type ChangeKind,
+} from './change';
+export {
   SHARED_DOC_VERSION,
   applySharedDocPatches,
   canonicalOrder,

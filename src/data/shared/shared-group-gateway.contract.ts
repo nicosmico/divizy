@@ -405,5 +405,52 @@ export function describeSharedGroupGatewayContract(
         'permission-denied'
       );
     });
+
+    it('el cambio puede describir lo que hizo la operación y el historial se pagina', async () => {
+      const { ana, groupId } = await setup();
+      const times = [T0, T1, '2026-12-11T12:00:00.000Z'];
+      for (const [i, at] of times.entries()) {
+        await ana.gateway.transact(
+          groupId,
+          (g) => unwrap(addExpense(g, newExpense(`n${i}`, 1000 + i))),
+          {
+            change: (current, next) => ({
+              at,
+              viewerMemberId: null,
+              kind: 'expense.added',
+              summary: `${current.expenses.length} → ${next.expenses.length}`,
+            }),
+          }
+        );
+      }
+      // Returning null records nothing.
+      await ana.gateway.transact(groupId, (g) => ({ ...g, name: 'Dos' }), {
+        change: () => null,
+      });
+      const first = await ana.gateway.listChanges(groupId, { limit: 2 });
+      expect(first.map((c) => c.at)).toEqual([times[2], times[1]]);
+      const rest = await ana.gateway.listChanges(groupId, {
+        limit: 2,
+        before: first[1]!.at,
+      });
+      expect(rest.map((c) => c.at)).toEqual([times[0]]);
+      expect(rest[0]!.summary).toMatch(/→/);
+    });
+
+    it('un alta sin leer guarda su cambio en la misma escritura', async () => {
+      const { ana, groupId } = await setup();
+      await ana.gateway.addOffline(
+        groupId,
+        { kind: 'expense', expense: newExpense('o1', 700) },
+        {
+          at: T1,
+          viewerMemberId: 'Ana',
+          kind: 'expense_added',
+          summary: 'agregó',
+        }
+      );
+      const changes = await ana.gateway.listChanges(groupId);
+      expect(changes).toMatchObject([{ at: T1, summary: 'agregó' }]);
+    });
   });
 }

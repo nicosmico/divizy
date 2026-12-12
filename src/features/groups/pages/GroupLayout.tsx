@@ -1,5 +1,6 @@
 import {
   EllipsisVertical,
+  History,
   Link2,
   Pencil,
   Trash2,
@@ -27,6 +28,7 @@ import { ReadOnlyContext } from '@/hooks/use-snapshot-view';
 import { createSnapshot } from '@/domain';
 import { InviteToEditDialog } from '@/features/shared/InviteToEditDialog';
 import { SharedLinksDialog } from '@/features/shared/SharedLinksDialog';
+import { HistoryDialog } from '@/features/shared/HistoryDialog';
 import { SharedStatusNotices } from '@/features/shared/SharedStatusNotices';
 import { sharedGroupsEnabled } from '@/lib/flags';
 import { DeleteGroupDialog } from '../components/DeleteGroupDialog';
@@ -83,6 +85,7 @@ export function GroupLayout() {
   const [deleting, setDeleting] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [showingLinks, setShowingLinks] = useState(false);
+  const [showingHistory, setShowingHistory] = useState(false);
 
   if (isPending) {
     return (
@@ -157,6 +160,13 @@ export function GroupLayout() {
                           onSelect={() => setShowingLinks(true)}
                         >
                           <Link2 /> Compartir links
+                        </DropdownMenuItem>
+                      )}
+                      {ref && (
+                        <DropdownMenuItem
+                          onSelect={() => setShowingHistory(true)}
+                        >
+                          <History /> Historial de cambios
                         </DropdownMenuItem>
                       )}
                       {offline && (
@@ -239,6 +249,13 @@ export function GroupLayout() {
                   group={group}
                   open={showingLinks}
                   onOpenChange={setShowingLinks}
+                />
+              )}
+              {ref && (
+                <HistoryDialog
+                  group={group}
+                  open={showingHistory}
+                  onOpenChange={setShowingHistory}
                 />
               )}
               <ViewerSheet />

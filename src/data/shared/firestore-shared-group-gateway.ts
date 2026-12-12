@@ -9,6 +9,7 @@ import {
   getDoc,
   getDocs,
   initializeFirestore,
+  limit,
   onSnapshot,
   orderBy,
   persistentLocalCache,
@@ -17,7 +18,7 @@ import {
   runTransaction,
   setDoc,
   Timestamp,
-  updateDoc,
+  where,
   writeBatch,
   type DocumentData,
   type Firestore,
@@ -39,6 +40,8 @@ import {
   LINK_CODE_LENGTH,
   SHARED_RETENTION_MS,
   SharedGroupError,
+  type ChangesPage,
+  type NewSharedChange,
   type OfflineEntity,
   type SharedChange,
   type SharedGroupGateway,
@@ -307,10 +310,14 @@ export class FirestoreSharedGroupGateway implements SharedGroupGateway {
           const [field, value, ...more] = patchArgs(patches);
           tx.update(groupRef, field as FieldPath, value, ...more);
         }
-        if (options.change) {
+        const change =
+          typeof options.change === 'function'
+            ? options.change(current, next)
+            : options.change;
+        if (change) {
           tx.set(doc(collection(this.db, 'groups', groupId, 'changes')), {
-            ...options.change,
-            at: toTimestamp(options.change.at),
+            ...change,
+            at: toTimestamp(change.at),
             expireAt: expireAt(),
           });
         }
@@ -319,18 +326,32 @@ export class FirestoreSharedGroupGateway implements SharedGroupGateway {
     });
   }
 
-  addOffline(groupId: GroupId, entity: OfflineEntity): Promise<void> {
+  addOffline(
+    groupId: GroupId,
+    entity: OfflineEntity,
+    change?: NewSharedChange
+  ): Promise<void> {
     return mapped(async () => {
       await this.uid();
       const [kind, value] =
         entity.kind === 'expense'
           ? (['expenses', entity.expense] as const)
           : (['payments', entity.payment] as const);
-      await updateDoc(
+      // One batch: it waits in the offline queue and lands with its change.
+      const batch = writeBatch(this.db);
+      batch.update(
         doc(this.db, 'groups', groupId),
         new FieldPath(kind, value.id),
         value
       );
+      if (change) {
+        batch.set(doc(collection(this.db, 'groups', groupId, 'changes')), {
+          ...change,
+          at: toTimestamp(change.at),
+          expireAt: expireAt(),
+        });
+      }
+      await batch.commit();
     });
   }
 
@@ -375,13 +396,18 @@ export class FirestoreSharedGroupGateway implements SharedGroupGateway {
     });
   }
 
-  listChanges(groupId: GroupId): Promise<SharedChange[]> {
+  listChanges(
+    groupId: GroupId,
+    page: ChangesPage = {}
+  ): Promise<SharedChange[]> {
     return mapped(async () => {
       await this.uid();
       const snap = await getDocs(
         query(
           collection(this.db, 'groups', groupId, 'changes'),
-          orderBy('at', 'desc')
+          ...(page.before ? [where('at', '<', toTimestamp(page.before))] : []),
+          orderBy('at', 'desc'),
+          ...(page.limit === undefined ? [] : [limit(page.limit)])
         )
       );
       return snap.docs.map((d) => {

@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 
 import {
   createGroup,
+  describeChange,
   touch,
   type CurrencyCode,
   type DomainError,
@@ -13,6 +14,7 @@ import {
 } from '@/domain';
 import {
   SharedGroupError,
+  type NewSharedChange,
   type OfflineEntity,
 } from '@/data/shared/shared-group-gateway';
 import { track } from '@/lib/analytics';
@@ -171,8 +173,26 @@ export type GroupOperation = (group: Group) => Result<Group>;
  * screen can never overwrite newer data.
  */
 export function useGroupOperation(groupId: GroupId) {
-  const { repository, sharedRefs, sharedGateway, sharedStore, now } =
+  const { repository, sharedRefs, sharedGateway, sharedStore, viewers, now } =
     useServices();
+
+  /** Who "you" are in this group, for the History of changes. */
+  async function viewerMemberId(): Promise<string | null> {
+    const choice = await viewers
+      .get({ kind: 'group', id: groupId })
+      .catch(() => null);
+    return choice && 'memberId' in choice ? choice.memberId : null;
+  }
+
+  /** The History line for `prev` → `next`, or `null` when nothing visible changed. */
+  function changeOf(
+    prev: Group,
+    next: Group,
+    viewer: string | null
+  ): NewSharedChange | null {
+    const described = describeChange(prev, next);
+    return described && { at: now(), viewerMemberId: viewer, ...described };
+  }
   const queryClient = useQueryClient();
 
   /**
@@ -189,10 +209,11 @@ export function useGroupOperation(groupId: GroupId) {
     const entity = addedEntity(current, applied.value);
     if (!entity) return null;
     const gateway = await sharedGateway();
+    const change = changeOf(current, applied.value, await viewerMemberId());
     sharedStore.trackOffline(
       groupId,
       entity,
-      gateway.addOffline(groupId, entity)
+      gateway.addOffline(groupId, entity, change ?? undefined)
     );
     return {
       ok: true,
@@ -223,6 +244,7 @@ export function useGroupOperation(groupId: GroupId) {
     let next: Group;
     try {
       const gateway = await sharedGateway();
+      const viewer = await viewerMemberId();
       const result = await gateway.transact(
         groupId,
         (current) => {
@@ -232,7 +254,10 @@ export function useGroupOperation(groupId: GroupId) {
           // Unchanged: nothing is written.
           return applied.ok ? touch(applied.value, now()) : current;
         },
-        { guard: options.guard }
+        {
+          guard: options.guard,
+          change: (current, next) => changeOf(current, next, viewer),
+        }
       );
       if (!result.ok) return { ok: false, error: CONFLICT };
       if (domainError) return { ok: false, error: domainError };
@@ -260,8 +285,10 @@ export function useGroupOperation(groupId: GroupId) {
     const undo = async (): Promise<boolean> => {
       try {
         const gateway = await sharedGateway();
+        const viewer = await viewerMemberId();
         const result = await gateway.transact(groupId, () => before, {
           guard: (latest) => latest.updatedAt === next.updatedAt,
+          change: (current, restored) => changeOf(current, restored, viewer),
         });
         if (!result.ok) {
           toast.error(UNDO_FAILED_MESSAGE);

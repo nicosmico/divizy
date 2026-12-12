@@ -1,9 +1,11 @@
 // Shared groups (ADR 0015). The Firestore gateway is NOT exported here: load
 // it with `loadSharedGroupGateway()` so Firebase stays out of the initial JS.
 export {
+  CHANGES_PAGE_SIZE,
   LINK_CODE_LENGTH,
   SHARED_RETENTION_MS,
   SharedGroupError,
+  type ChangesPage,
   type NewSharedChange,
   type OfflineEntity,
   type SharedChange,

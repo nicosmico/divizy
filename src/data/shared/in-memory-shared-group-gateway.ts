@@ -13,6 +13,8 @@ import {
 import {
   LINK_CODE_LENGTH,
   SharedGroupError,
+  type ChangesPage,
+  type NewSharedChange,
   type OfflineEntity,
   type SharedChange,
   type SharedGroupGateway,
@@ -73,6 +75,7 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
   private pending: {
     groupId: GroupId;
     entity: OfflineEntity;
+    change?: NewSharedChange;
     settle: { resolve: () => void; reject: (error: unknown) => void };
   }[] = [];
   private readonly localListeners = new Set<Listener>();
@@ -91,9 +94,9 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
     }
     const queued = this.pending;
     this.pending = [];
-    for (const { groupId, entity, settle } of queued) {
+    for (const { groupId, entity, change, settle } of queued) {
       try {
-        this.writeEntity(groupId, entity);
+        this.writeEntity(groupId, entity, change);
         settle.resolve();
       } catch (error) {
         settle.reject(error);
@@ -200,17 +203,23 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
     }
     const next = op(clone(current));
     stored.doc = applySharedDocPatches(stored.doc, diffGroup(current, next));
-    if (options.change) {
-      stored.changes.push({ id: nanoid(), ...clone(options.change) });
-    }
+    const change =
+      typeof options.change === 'function'
+        ? options.change(current, next)
+        : options.change;
+    if (change) stored.changes.push({ id: nanoid(), ...clone(change) });
     this.backend.notify();
     return { ok: true, group: canonicalOrder({ ...next, id: groupId }) };
   }
 
-  addOffline(groupId: GroupId, entity: OfflineEntity): Promise<void> {
+  addOffline(
+    groupId: GroupId,
+    entity: OfflineEntity,
+    change?: NewSharedChange
+  ): Promise<void> {
     if (this.online) {
       try {
-        this.writeEntity(groupId, entity);
+        this.writeEntity(groupId, entity, change);
         this.backend.notify();
         return Promise.resolve();
       } catch (error) {
@@ -221,6 +230,7 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
       this.pending.push({
         groupId,
         entity: clone(entity),
+        change: change && clone(change),
         settle: { resolve, reject },
       });
       for (const listener of [...this.localListeners]) listener();
@@ -253,20 +263,31 @@ export class InMemorySharedGroupGateway implements SharedGroupGateway {
     this.backend.notify();
   }
 
-  async listChanges(groupId: GroupId): Promise<SharedChange[]> {
+  async listChanges(
+    groupId: GroupId,
+    page: ChangesPage = {}
+  ): Promise<SharedChange[]> {
     this.requireOnline();
     const stored = this.stored(groupId);
     if (!stored.members.has(this.uid)) {
       throw new SharedGroupError('permission-denied');
     }
-    return clone(stored.changes).sort((a, b) =>
-      a.at < b.at ? 1 : a.at > b.at ? -1 : 0
-    );
+    const newestFirst = clone(stored.changes)
+      .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+      .filter((c) => page.before === undefined || c.at < page.before);
+    return page.limit === undefined
+      ? newestFirst
+      : newestFirst.slice(0, page.limit);
   }
 
-  private writeEntity(groupId: GroupId, entity: OfflineEntity): void {
+  private writeEntity(
+    groupId: GroupId,
+    entity: OfflineEntity,
+    change?: NewSharedChange
+  ): void {
     const stored = this.requireEditor(groupId);
     stored.doc = withEntity(stored.doc, entity);
+    if (change) stored.changes.push({ id: nanoid(), ...clone(change) });
   }
 
   private requireOnline(): void {

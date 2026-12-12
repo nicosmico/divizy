@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, todayLocal } from './dates';
+import { formatAgo, formatDate, formatDateTime, todayLocal } from './dates';
 
 describe('todayLocal', () => {
   it('usa la fecha local, no la UTC', () => {
@@ -41,5 +41,22 @@ describe('formatDateTime', () => {
 
   it('devuelve el texto original si no es una fecha', () => {
     expect(formatDateTime('ayer')).toBe('ayer');
+  });
+});
+
+describe('formatAgo', () => {
+  const NOW = '2026-12-12T12:00:00.000Z';
+  it.each([
+    ['2026-12-12T11:59:30.000Z', 'hace un momento'],
+    ['2026-12-12T11:55:00.000Z', 'hace 5 min'],
+    ['2026-12-12T10:00:00.000Z', 'hace 2 h'],
+    ['2026-12-11T06:00:00.000Z', 'ayer'],
+    ['no es fecha', 'no es fecha'],
+  ])('%s → %s', (value, expected) => {
+    expect(formatAgo(value, NOW)).toBe(expected);
+  });
+
+  it('después de dos días muestra la fecha', () => {
+    expect(formatAgo('2026-12-01T12:00:00.000Z', NOW)).toMatch(/dic 2026/);
   });
 });
