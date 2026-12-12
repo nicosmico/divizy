@@ -27,11 +27,11 @@ jobs:
       - run: npm run format
       - run: npm run typecheck
       - run: npm run test:coverage
-      # Shared groups (ADR 0015) show up in PR previews so they can be tried
-      # on real phones; production keeps them off until launch.
+      # Shared groups (ADR 0015) are on in production and in PR previews
+      # (decision 247). The E2E build keeps them off: it builds on its own.
       - run: npm run build
         env:
-          VITE_SHARED_GROUPS: ${{ github.event_name == 'pull_request' }}
+          VITE_SHARED_GROUPS: 'true'
       - run: npm run size
       # The deploy jobs publish exactly this build.
       - uses: actions/upload-artifact@v4
