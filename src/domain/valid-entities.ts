@@ -1,4 +1,4 @@
-import { validateAvatar } from './avatar';
+import { nextAvatarColor, validateAvatar } from './avatar';
 import { isCurrencyCode } from './currency';
 import {
   validateExpenseFields,
@@ -90,4 +90,52 @@ export function partitionValidEntities(group: Group): EntityPartition {
   }
 
   return { ok: true, group: { ...group, expenses, payments }, invalid };
+}
+
+/** Name of a recovered group whose own name was broken. */
+export const SALVAGED_GROUP_NAME = 'Grupo recuperado';
+
+/**
+ * What can still be used of a group whose name, currency or member list is
+ * broken (`partitionValidEntities` → `ok: false`), as the source of «Hacer una
+ * copia editable». It never throws and its result passes `getGroupIssues`:
+ *
+ * - A broken name becomes `SALVAGED_GROUP_NAME`; a broken currency, CLP.
+ * - Members with a repeated id, an invalid name or a name already taken are
+ *   left out; a broken avatar gets the next free color and the id as seed.
+ * - Expenses and payments that no longer fit are left out.
+ */
+export function salvageGroup(group: Group): Group {
+  const name = validateGroupName(group.name);
+  const members: Group['members'] = [];
+  const ids = new Set<string>();
+  const names = new Set<string>();
+  for (const member of group.members) {
+    if (typeof member?.id !== 'string' || member.id === '') continue;
+    if (ids.has(member.id)) continue;
+    if (typeof member.name !== 'string') continue;
+    const checked = validateMemberName({ members: [] }, member.name);
+    if (!checked.ok || checked.value !== member.name) continue;
+    const key = member.name.trim().toLowerCase();
+    if (names.has(key)) continue;
+    const avatar =
+      member.avatar && validateAvatar(member.avatar).ok
+        ? member.avatar
+        : { color: nextAvatarColor(members), seed: member.id };
+    ids.add(member.id);
+    names.add(key);
+    members.push({ ...member, avatar });
+  }
+  const base: Group = {
+    ...group,
+    name:
+      name.ok && name.value === group.name ? group.name : SALVAGED_GROUP_NAME,
+    currency: isCurrencyCode(group.currency) ? group.currency : 'CLP',
+    members,
+  };
+  const partition = partitionValidEntities(base);
+  // Cannot happen: the group-level fields were just fixed.
+  return partition.ok
+    ? partition.group
+    : { ...base, expenses: [], payments: [] };
 }
