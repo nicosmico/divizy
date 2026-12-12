@@ -1,23 +1,16 @@
-import {
-  CURRENCY_CODES,
-  DEFAULT_CURRENCY,
-  getGroupIssues,
-  getSnapshotIssues,
-  type Group,
-  type Snapshot,
-} from '@/domain';
+import { CURRENCY_CODES, getGroupIssues, type Group } from '@/domain';
 import { z } from 'zod';
 
 /**
- * Version 4: a `snapshots` list next to `groups` (read-only captures opened
- * from a link, ADR 0006). Version 3 added `avatar` (`color` 0-7 and `seed`) to
- * every member.
+ * Version 5: the saved captures (`snapshots`, version 4, ADR 0006) are gone
+ * with the capture links (decision 246). Version 3 added `avatar` (`color`
+ * 0-7 and `seed`) to every member.
  *
  * Currencies per group (ADR 0009) did not change the version: `currency` was
  * already stored (always `'CLP'`), so existing documents stay valid as they
- * are, and a saved snapshot without one reads as CLP (`default` below).
+ * are.
  */
-export const CURRENT_VERSION = 4;
+export const CURRENT_VERSION = 5;
 // `recordPayments` (ADR 0014) was added the same way: a missing value reads as
 // `false` (`default` in `groupSchema`), so the version stays at 4 and a group
 // with payments behaves as on anyway (`isRecordingPayments`).
@@ -100,33 +93,14 @@ export const groupSchema = z
     }
   });
 
-/** Shape of a saved snapshot plus every invariant (see `getSnapshotIssues`). */
-export const snapshotSchema = z
-  .object({
-    sourceGroupId: z.string().min(1),
-    takenAt: isoTimestamp,
-    name: z.string(),
-    currency: z.enum(CURRENCY_CODES).default(DEFAULT_CURRENCY),
-    members: z.array(memberSchema),
-    expenses: z.array(expenseSchema),
-    payments: z.array(paymentSchema),
-  })
-  .superRefine((snapshot, ctx) => {
-    for (const issue of getSnapshotIssues(snapshot as Snapshot)) {
-      ctx.addIssue({ code: 'custom', message: issue });
-    }
-  });
-
-/** Envelope only: each group and snapshot is validated on its own (see `parseDocument`). */
+/** Envelope only: each group is validated on its own (see `parseDocument`). */
 export const documentEnvelope = z.object({
   version: z.literal(CURRENT_VERSION),
   groups: z.array(z.unknown()),
-  snapshots: z.array(z.unknown()).default([]),
 });
 
 /** Latest document shape. */
 export interface StoredDocument {
   version: typeof CURRENT_VERSION;
   groups: Group[];
-  snapshots: Snapshot[];
 }

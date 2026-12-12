@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { copySnapshotAsGroup, type Group, type Snapshot } from '@/domain';
+import { copySnapshotAsGroup, createSnapshot, type Group } from '@/domain';
 import { groupKeys, useServices } from '@/features/groups/data';
 import { track } from '@/lib/analytics';
 
@@ -9,17 +9,18 @@ const COPY_FAILED =
   'No pudimos crear la copia. Revisa el espacio de tu dispositivo e inténtalo de nuevo.';
 
 /**
- * `copy(snapshot)` makes an editable copy of a snapshot as a new group of your
- * own (ADR 0013) and resolves with it, or with `null` after an error toast.
- * It carries over who you said you were in the snapshot (ADR 0007) to the
- * member of the copy, and leaves the snapshot (saved or not) untouched.
+ * `copy(group)` makes an editable copy of a group (through a capture,
+ * `createSnapshot`) as a new group of your own (ADR 0013) and resolves with
+ * it, or with `null` after an error toast. It carries over who you said you
+ * were in that group (ADR 0007) to the member of the copy.
  */
 export function useCopySnapshot() {
   const { repository, viewers, now, newId } = useServices();
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async (snapshot: Snapshot): Promise<Group | null> => {
+    mutationFn: async (source: Group): Promise<Group | null> => {
+      const snapshot = createSnapshot(source, now());
       const result = copySnapshotAsGroup(snapshot, { newId, now: now() });
       if (!result.ok) {
         toast.error(result.error.message);
@@ -34,14 +35,14 @@ export function useCopySnapshot() {
       }
       // Best effort: failing to remember who you are only means being asked again.
       try {
-        const choice = await viewers.get({
-          kind: 'snapshot',
-          id: snapshot.sourceGroupId,
-        });
-        const memberId =
+        const choice = await viewers.get({ kind: 'group', id: source.id });
+        // The capture names members by position (m0, m1…).
+        const index =
           choice && 'memberId' in choice
-            ? memberIdMap.get(choice.memberId)
-            : undefined;
+            ? source.members.findIndex((m) => m.id === choice.memberId)
+            : -1;
+        const captured = snapshot.members[index]?.id;
+        const memberId = captured ? memberIdMap.get(captured) : undefined;
         if (choice && 'none' in choice) {
           await viewers.set({ kind: 'group', id: group.id }, choice);
         } else if (memberId) {
@@ -57,7 +58,7 @@ export function useCopySnapshot() {
   });
 
   return {
-    copy: (snapshot: Snapshot) => mutation.mutateAsync(snapshot),
+    copy: (group: Group) => mutation.mutateAsync(group),
     isPending: mutation.isPending,
   };
 }

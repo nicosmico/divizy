@@ -11,11 +11,10 @@ import {
 const SNAP_TIME = '2026-11-24T13:42:10.123Z';
 
 describe('parseDocument', () => {
-  it('lee un documento v4 válido', () => {
+  it('lee un documento v5 válido', () => {
     const doc = {
-      version: 4,
+      version: 5,
       groups: [makeGroup({ members: ['A'] })],
-      snapshots: [],
     };
     expect(parseDocument(JSON.stringify(doc))).toEqual({
       ok: true,
@@ -41,7 +40,7 @@ describe('parseDocument', () => {
       expenses: [{ ...good, id: 'x' }],
     };
     const result = parseDocument(
-      JSON.stringify({ version: 4, groups: [bad, good, 7], snapshots: [] })
+      JSON.stringify({ version: 5, groups: [bad, good, 7] })
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -58,7 +57,7 @@ describe('parseDocument', () => {
 
   it.each([
     ['versión 0', { version: 0, groups: [] }],
-    ['versión futura', { version: 5, groups: [], snapshots: [] }],
+    ['versión futura', { version: 6, groups: [] }],
     ['versión fraccionaria', { version: 1.5, groups: [] }],
   ])('rechaza %s', (_n, doc) => {
     expect(parseDocument(JSON.stringify(doc)).ok).toBe(false);
@@ -97,7 +96,7 @@ describe('runMigrations', () => {
   });
 
   it('la tabla real cubre cada versión anterior a la actual', () => {
-    expect(Object.keys(migrations)).toEqual(['1', '2', '3']);
+    expect(Object.keys(migrations)).toEqual(['1', '2', '3', '4']);
   });
 });
 
@@ -121,12 +120,12 @@ describe('migración v1 -> v2 (mayúscula inicial)', () => {
     return g;
   };
 
-  it('capitaliza grupos, miembros y descripciones y sube hasta la v4', () => {
+  it('capitaliza grupos, miembros y descripciones y sube hasta la v5', () => {
     const result = parseDocument(v1([lower()]));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.rejected).toEqual([]);
-    expect(result.document.version).toBe(4);
+    expect(result.document.version).toBe(5);
     const [group] = result.document.groups;
     expect(group.name).toBe('Viaje al sur');
     expect(group.members.map((m) => m.name)).toEqual(['Ana', 'Beto']);
@@ -204,7 +203,7 @@ describe('migración v2 -> v3 (avatares)', () => {
     const result = parseV2([v2Group(3)]);
     if (!result.ok) throw new Error('should parse');
     expect(result.rejected).toEqual([]);
-    expect(result.document.version).toBe(4);
+    expect(result.document.version).toBe(5);
     expect(result.document.groups[0].members).toEqual([
       { id: 'm0', name: 'Miembro 0', avatar: { color: 0, seed: 'm0' } },
       { id: 'm1', name: 'Miembro 1', avatar: { color: 1, seed: 'm1' } },
@@ -260,11 +259,11 @@ describe('migración v2 -> v3 (avatares)', () => {
     expect(group.members.map((m) => m.avatar.seed)).toEqual(['Ana', 'Beto']);
   });
 
-  it('un documento v2 vacío sube a v4', () => {
+  it('un documento v2 vacío sube a v5', () => {
     const result = parseV2([]);
     expect(result).toEqual({
       ok: true,
-      document: { version: 4, groups: [], snapshots: [] },
+      document: { version: 5, groups: [] },
       rejected: [],
     });
   });
@@ -282,12 +281,12 @@ describe('migración v3 -> v4 (capturas guardadas)', () => {
     const result = parseDocument(v3([group]));
     expect(result).toEqual({
       ok: true,
-      document: { version: 4, groups: [group], snapshots: [] },
+      document: { version: 5, groups: [group] },
       rejected: [],
     });
   });
 
-  it('un documento v3 vacío sube a v4 con la lista vacía', () => {
+  it('un documento v3 vacío sube a v5', () => {
     expect(parseDocument(v3([]))).toEqual({
       ok: true,
       document: emptyDocument(),
@@ -295,7 +294,7 @@ describe('migración v3 -> v4 (capturas guardadas)', () => {
     });
   });
 
-  it('un documento v4 sin la lista de capturas se lee como vacía', () => {
+  it('un documento v4 sin la lista de capturas sube a v5', () => {
     const result = parseDocument('{"version":4,"groups":[]}');
     expect(result).toEqual({
       ok: true,
@@ -317,58 +316,35 @@ describe('migración v3 -> v4 (capturas guardadas)', () => {
   });
 });
 
-describe('capturas guardadas en un documento v4', () => {
-  const good = () =>
-    createSnapshot(makeGroup({ members: ['Ana', 'Beto'] }), SNAP_TIME);
-  const parse = (snapshots: unknown[], groups: unknown[] = []) =>
-    parseDocument(JSON.stringify({ version: 4, groups, snapshots }));
-
-  it('lee las válidas', () => {
-    const result = parse([good()]);
-    if (!result.ok) throw new Error('should parse');
-    expect(result.document.snapshots).toEqual([good()]);
-    expect(result.rejected).toEqual([]);
-  });
-
-  it('valida cada captura por separado y reporta las inválidas con su tipo', () => {
-    const brokenInvariants = {
-      ...good(),
-      sourceGroupId: 'otro',
-      expenses: [
-        {
-          ...createSnapshot(
-            makeGroup({
-              members: ['A'],
-              expenses: [{ amount: 5, payer: 'A', among: ['A'] }],
-            }),
-            SNAP_TIME
-          ).expenses[0],
-          payerId: 'zzz',
-        },
-      ],
-    };
-    const result = parse([brokenInvariants, good(), 'basura']);
-    if (!result.ok) throw new Error('should parse');
-    expect(result.document.snapshots).toEqual([good()]);
-    expect(result.rejected.map((r) => [r.kind, r.raw === 'basura'])).toEqual([
-      ['snapshot', false],
-      ['snapshot', true],
-    ]);
-  });
-
-  it('rechaza una segunda captura del mismo grupo de origen', () => {
-    const result = parse([good(), { ...good(), name: 'Repetida' }]);
-    if (!result.ok) throw new Error('should parse');
-    expect(result.document.snapshots).toHaveLength(1);
-    expect(result.rejected[0]).toMatchObject({
-      kind: 'snapshot',
-      reason: 'duplicate sourceGroupId',
+describe('migración v4 -> v5 (sin capturas)', () => {
+  it('borra las capturas guardadas y deja los grupos como estaban', () => {
+    const group = makeGroup({
+      members: ['Ana', 'Beto'],
+      expenses: [{ amount: 1000, payer: 'Ana', among: ['Ana', 'Beto'] }],
+    });
+    const snapshot = createSnapshot(group, SNAP_TIME);
+    const result = parseDocument(
+      JSON.stringify({ version: 4, groups: [group], snapshots: [snapshot] })
+    );
+    expect(result).toEqual({
+      ok: true,
+      document: { version: 5, groups: [group] },
+      rejected: [],
     });
   });
 
-  it('los grupos inválidos van primero en la lista de rechazados', () => {
-    const result = parse([{ nope: true }], [{ nope: true }]);
-    if (!result.ok) throw new Error('should parse');
-    expect(result.rejected.map((r) => r.kind)).toEqual(['group', 'snapshot']);
+  it('una captura dañada también se va, sin quedar como rechazada', () => {
+    const result = parseDocument(
+      JSON.stringify({ version: 4, groups: [], snapshots: [{ roto: true }] })
+    );
+    expect(result).toEqual({
+      ok: true,
+      document: { version: 5, groups: [] },
+      rejected: [],
+    });
+  });
+
+  it('un documento vacío es la v5 sin lista de capturas', () => {
+    expect(emptyDocument()).toEqual({ version: 5, groups: [] });
   });
 });

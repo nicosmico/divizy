@@ -1,5 +1,7 @@
 # Compartir un grupo es un link de solo lectura con la captura comprimida en el hash
 
+> **Reemplazada por la [ADR 0016](./0016-sin-links-de-captura.md):** las capturas y sus links se eliminaron.
+>
 > **Enmendada por la [ADR 0013](./0013-copia-editable-de-una-captura.md):** la captura sigue siendo de solo lectura; quien la recibe puede hacer una copia editable, un grupo propio y aparte.
 
 Divizy no tiene backend (Fase 5), pero ya se puede compartir lo que importa: lo que cada persona debe y por qué. Decidimos que "Compartir resumen" agrega un link que abre una **Snapshot** (Captura): una copia fija del grupo en un momento, que se ve sin cuenta ni servidor y no se puede editar. La captura viaja **entera dentro del link**, en el hash (`#`) de la URL.

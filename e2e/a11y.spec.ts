@@ -1,15 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 import { expectNoSeriousViolations } from './axe';
-import { createSnapshot } from '../src/domain';
 import { makeGroup } from '../src/domain/test-utils/fixtures';
 import { openEditGroup } from './payments';
 import { reloadAsNewSession } from './install';
-import { sampleGroups, seedDocument, seedGroups } from './seed';
-import { snapshotPath } from './snapshot-link';
-import { skipViewerSheet } from './viewer';
-
-const TAKEN = '2026-11-24T13:42:00.000Z';
+import { sampleGroups, seedGroups } from './seed';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`accesibilidad (axe, sin violaciones serious ni critical), modo ${colorScheme}`, () => {
@@ -164,76 +159,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await openEditGroup(page);
       await expect(
         page.getByRole('switch', { name: 'Registrar pagos' })
-      ).toBeVisible();
-      await expectNoSeriousViolations(page);
-    });
-
-    test('Captura de solo lectura: Gastos y Saldos', async ({ page }) => {
-      await page.goto(snapshotPath(sampleGroups()[0], TAKEN));
-      await skipViewerSheet(page);
-      await expect(
-        page.getByRole('region', { name: 'Captura de solo lectura' })
-      ).toBeVisible();
-      await expect(page.getByText('Supermercado')).toBeVisible();
-      await expectNoSeriousViolations(page);
-
-      await page
-        .getByRole('navigation', { name: 'Secciones del grupo' })
-        .getByRole('link', { name: 'Saldos' })
-        .click();
-      await expect(page.getByText('Para quedar al día')).toBeVisible();
-      await expectNoSeriousViolations(page);
-
-      await page
-        .getByRole('button', { name: /^Ana\s*(Le deben|Debe|Al día)/ })
-        .click();
-      await expect(page.getByText('Lo que gastó en el grupo')).toBeVisible();
-      await expectNoSeriousViolations(page);
-    });
-
-    test('Captura abierta con "Ver cómo se calculó"', async ({ page }) => {
-      await page.goto(snapshotPath(sampleGroups()[0], TAKEN));
-      await skipViewerSheet(page);
-      await page
-        .getByRole('navigation', { name: 'Secciones del grupo' })
-        .getByRole('link', { name: 'Saldos' })
-        .click();
-      await page.getByRole('button', { name: /Ver cómo se calculó/ }).click();
-      await expect(
-        page.getByRole('dialog', { name: 'Cómo se calculó' })
-      ).toBeVisible();
-      await expectNoSeriousViolations(page);
-    });
-
-    test('Link que no se pudo abrir', async ({ page }) => {
-      await page.goto('/shared#v1.esto-no-es-una-captura');
-      await expect(
-        page.getByRole('heading', { name: 'Este link no se pudo abrir' })
-      ).toBeVisible();
-      await expectNoSeriousViolations(page);
-    });
-
-    test('Mis grupos con "Compartidos conmigo" y captura guardada', async ({
-      page,
-    }) => {
-      const [trip] = sampleGroups();
-      const saved = createSnapshot({ ...trip, id: 'otro-grupo' }, TAKEN);
-      await seedDocument(page, {
-        version: 4,
-        groups: sampleGroups(),
-        snapshots: [saved],
-      });
-      await page.goto('/');
-      await expect(
-        page.getByRole('heading', {
-          name: 'Compartidos conmigo · solo lectura',
-        })
-      ).toBeVisible();
-      await expectNoSeriousViolations(page);
-
-      await page.goto('/shared/otro-grupo/expenses');
-      await expect(
-        page.getByRole('button', { name: 'Eliminar captura' })
       ).toBeVisible();
       await expectNoSeriousViolations(page);
     });

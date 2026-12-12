@@ -9,7 +9,7 @@ import { parseDocument } from './migrations';
  */
 describe('revisión de gastos y pagos en el documento guardado', () => {
   const doc = (groups: unknown[]) =>
-    JSON.stringify({ version: CURRENT_VERSION, groups, snapshots: [] });
+    JSON.stringify({ version: CURRENT_VERSION, groups });
 
   const group = () =>
     makeGroup({

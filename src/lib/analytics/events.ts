@@ -42,8 +42,6 @@ export interface AnalyticsEvents {
   payments_enabled: { source: PaymentsEnabledSource };
   /** "Ahora no" on the card that invites to turn it on. */
   payments_card_dismissed: undefined;
-  share_link_created: undefined;
-  shared_link_opened: undefined;
   snapshot_copied: undefined;
   summary_shared: undefined;
   install_card_shown: undefined;
@@ -61,7 +59,7 @@ export interface AnalyticsEvents {
   first_opened_as_app: undefined;
   /** Shared groups (ADR 0015). None carries ids, codes, names or amounts. */
   shared_group_created: undefined;
-  /** Entered a Shared group with a link (`shared_link_opened` is the snapshot link). */
+  /** Entered a Shared group with a link. */
   shared_group_joined: { role: SharedRoleName };
   shared_link_rotated: { role: SharedRoleName };
   shared_group_left: undefined;
@@ -86,8 +84,6 @@ export const ALLOWED_EVENT_NAMES: ReadonlySet<string> = new Set<string>([
   'payment_recorded',
   'payments_enabled',
   'payments_card_dismissed',
-  'share_link_created',
-  'shared_link_opened',
   'snapshot_copied',
   'summary_shared',
   'install_card_shown',

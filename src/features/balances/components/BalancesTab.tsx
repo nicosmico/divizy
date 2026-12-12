@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 
 import { PageDialog } from '@/components/page-dialog';
 import { Card } from '@/components/ui/card';
@@ -13,7 +13,7 @@ import {
 } from '@/domain';
 import { LazyExplanationPlayer } from '@/features/explanation';
 import { useCurrentGroup, useViewer } from '@/features/groups/data';
-import { useSnapshotView } from '@/hooks/use-snapshot-view';
+import { useReadOnly } from '@/hooks/use-read-only';
 import { cn } from '@/lib/utils';
 import { ShareSummaryButton } from './ShareSummaryButton';
 import { MemberBalances } from './MemberBalances';
@@ -25,14 +25,13 @@ import { SuggestedTransfers } from './SuggestedTransfers';
 /**
  * Balances tab: the group status with "Compartir resumen", what to pay,
  * payments already made and, under "Detalle", the chart and the balance per
- * member (with proof). In the read-only view of a snapshot the same screen
- * has no "Marcar como pagado" nor delete buttons.
+ * member (with proof). Read-only (link para ver) the same screen has no
+ * "Marcar como pagado" nor delete buttons.
  */
 export function BalancesTab() {
   const group = useCurrentGroup();
-  const snapshot = useSnapshotView();
+  const readOnly = useReadOnly();
   const { viewerId } = useViewer();
-  const { hash } = useLocation();
   const [explaining, setExplaining] = useState(false);
 
   if (group.expenses.length === 0 && group.payments.length === 0) {
@@ -43,8 +42,7 @@ export function BalancesTab() {
           Los saldos aparecen cuando agregas gastos.
         </p>
         <Link
-          // A snapshot opened from a link keeps its data in the hash.
-          to={{ pathname: '../expenses', hash }}
+          to='../expenses'
           className='font-medium underline underline-offset-2'
         >
           Ir a Gastos
@@ -67,7 +65,7 @@ export function BalancesTab() {
           )}
         >
           <StatusHeadline status={status} currency={group.currency} />
-          <ShareSummaryButton group={group} snapshot={snapshot} />
+          <ShareSummaryButton group={group} />
         </Card>
       </section>
       {!settled && <SuggestedTransfers group={group} transfers={transfers} />}
@@ -79,7 +77,7 @@ export function BalancesTab() {
           Detalle
         </h2>
         <MemberBalances group={group} />
-        {!snapshot && !isRecordingPayments(group) && transfers.length > 0 && (
+        {!readOnly && !isRecordingPayments(group) && transfers.length > 0 && (
           <RecordPaymentsCard group={group} />
         )}
         {group.expenses.length > 0 && (

@@ -3,11 +3,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 
 import { AppProviders } from '@/app/providers';
-import type {
-  GroupRepository,
-  SnapshotRepository,
-  ViewerRepository,
-} from '@/data';
+import type { GroupRepository, ViewerRepository } from '@/data';
 import type {
   SharedGroupGateway,
   SharedGroupRefRepository,
@@ -25,7 +21,6 @@ function LocationProbe() {
 
 interface TestProvidersProps {
   repository: GroupRepository;
-  snapshotRepository: SnapshotRepository;
   viewerRepository: ViewerRepository;
   sharedRefRepository: SharedGroupRefRepository;
   sharedGateway: () => Promise<SharedGroupGateway>;
@@ -39,7 +34,6 @@ interface TestProvidersProps {
 /** All app providers plus a `MemoryRouter` and a probe that shows the pathname and the query string. */
 export function TestProviders({
   repository,
-  snapshotRepository,
   viewerRepository,
   sharedRefRepository,
   sharedGateway,
@@ -52,7 +46,6 @@ export function TestProviders({
   return (
     <AppProviders
       repository={repository}
-      snapshotRepository={snapshotRepository}
       viewerRepository={viewerRepository}
       sharedRefRepository={sharedRefRepository}
       sharedGateway={sharedGateway}

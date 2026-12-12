@@ -10,7 +10,7 @@ const choiceSchema = z.union([
   z.strictObject({ none: z.literal(true) }),
 ]);
 
-/** `{ version: 1, choices: { 'group:<id>': choice, 'snapshot:<id>': choice } }` */
+/** `{ version: 1, choices: { 'group:<id>': choice } }` (old `snapshot:<id>` keys are ignored). */
 const documentSchema = z.object({
   version: z.literal(1),
   choices: z.record(z.string(), z.unknown()),
@@ -21,8 +21,8 @@ export interface LocalStorageViewerRepositoryOptions {
 }
 
 /**
- * Keeps the choices in their own `localStorage` key, apart from the groups and
- * snapshots document (ADR 0007): they are a preference of this device, and the
+ * Keeps the choices in their own `localStorage` key, apart from the groups
+ * document (ADR 0007): they are a preference of this device, and the
  * day groups come from a server they must not travel with them. The text is
  * read and validated each time (it is tiny); anything unreadable is treated as
  * "nobody was asked yet" and is overwritten by the next choice, because a lost

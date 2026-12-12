@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSnapshot, isRecordingPayments } from '@/domain';
+import { isRecordingPayments } from '@/domain';
 import { makeGroup } from '@/domain/test-utils/fixtures';
 import { CURRENT_VERSION } from './schema';
 import { parseDocument } from './migrations';
@@ -10,18 +10,14 @@ import { parseDocument } from './migrations';
  * `currency` did in ADR 0009.
  */
 describe('registrar pagos en el documento guardado', () => {
-  const doc = (groups: unknown[], snapshots: unknown[] = []) =>
-    JSON.stringify({ version: CURRENT_VERSION, groups, snapshots });
+  const doc = (groups: unknown[]) =>
+    JSON.stringify({ version: CURRENT_VERSION, groups });
 
   const withoutFlag = (group: object) => {
     const copy: Record<string, unknown> = { ...group };
     delete copy.recordPayments;
     return copy;
   };
-
-  it('el documento sigue en la versión 4', () => {
-    expect(CURRENT_VERSION).toBe(4);
-  });
 
   it('un grupo guardado sin el campo se lee con registrar pagos apagado', () => {
     const group = makeGroup({
@@ -61,15 +57,5 @@ describe('registrar pagos en el documento guardado', () => {
     const [loaded] = parsed.ok ? parsed.document.groups : [];
     expect(loaded.recordPayments).toBe(false);
     expect(isRecordingPayments(loaded)).toBe(true);
-  });
-
-  it('una captura guardada no lleva el campo y no lo necesita', () => {
-    const snapshot = createSnapshot(
-      makeGroup({ members: ['Ana', 'Beto'], recordPayments: true }),
-      '2026-01-01T00:00:00.000Z'
-    );
-    expect(snapshot).not.toHaveProperty('recordPayments');
-    const parsed = parseDocument(doc([], [snapshot]));
-    expect(parsed.ok && parsed.document.snapshots).toEqual([snapshot]);
   });
 });

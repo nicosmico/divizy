@@ -3,21 +3,15 @@ import { getPendingAmount, suggestTransfers } from './transfers';
 import type { Amount, Group, GroupId, Member, MemberId } from './types';
 
 /**
- * Who "you" are on this device (CONTEXT.md, Viewer): a member of a group or of
- * a snapshot, or nobody (`none`: "No soy parte de este grupo" / "Solo estoy
- * mirando"). It is a preference of the device, never part of a group or of a
- * link (ADR 0007).
+ * Who "you" are on this device (CONTEXT.md, Viewer): a member of a group, or
+ * nobody (`none`: "No soy parte de este grupo"). It is a preference of the
+ * device, never part of a group or of a link (ADR 0007).
  */
 export type ViewerChoice = { memberId: MemberId } | { none: true };
 
-/**
- * What a choice is about. A group of your own and a snapshot are different
- * things even when they share an id (a snapshot's `sourceGroupId` is the id of
- * the group it was taken from, and its members are `m0`, `m1`...).
- */
+/** What a choice is about: a group (local or Shared). */
 export interface ViewerScope {
-  kind: 'group' | 'snapshot';
-  /** The `groupId` of an own group, the `sourceGroupId` of a snapshot. */
+  kind: 'group';
   id: GroupId;
 }
 

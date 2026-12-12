@@ -1,11 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createSnapshot } from '@/domain';
 import { makeGroup } from '@/domain/test-utils/fixtures';
 import { track } from '@/lib/analytics';
 import { renderWithProviders } from '@/test/render-with-providers';
-import { encodeSnapshot } from './share/snapshot-codec';
+import { InMemorySharedBackend } from '@/data/shared';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn(), captureError: vi.fn() }));
 
@@ -89,11 +88,12 @@ describe('eventos de medición en la app', () => {
   });
 
   it('hacer una copia editable mide snapshot_copied, sin propiedades', async () => {
-    const snapshot = createSnapshot(debts(), '2026-11-24T15:00:00.000Z');
+    const backend = new InMemorySharedBackend();
+    const { links } = await backend.phone('ana').create(debts());
     const { user } = renderWithProviders(undefined, {
-      route: '/shared/g1',
-      snapshots: [snapshot],
-      viewers: { [`snapshot:${snapshot.sourceGroupId}`]: { none: true } },
+      route: `/g/${links.viewCode}`,
+      sharedGateway: backend.phone('me'),
+      viewers: { 'group:g1': { none: true } },
     });
     await user.click(
       await screen.findByRole('button', { name: 'Hacer una copia editable' })
@@ -106,7 +106,7 @@ describe('eventos de medición en la app', () => {
     expect(sentText()).not.toMatch(/Casa de Marcelo|Supermercado|Ana/);
   });
 
-  it('copiar el resumen mide summary_shared y share_link_created', async () => {
+  it('copiar el resumen mide summary_shared', async () => {
     const { user } = renderWithProviders(undefined, {
       route: '/groups/g1/balances',
       groups: [debts()],
@@ -116,10 +116,7 @@ describe('eventos de medición en la app', () => {
       await screen.findByRole('button', { name: 'Copiar resumen' })
     );
     await screen.findByText('Resumen copiado');
-    expect(vi.mocked(track).mock.calls).toEqual([
-      ['summary_shared'],
-      ['share_link_created'],
-    ]);
+    expect(vi.mocked(track).mock.calls).toEqual([['summary_shared']]);
   });
 
   it('si no se puede copiar, no se mide nada', async () => {
@@ -135,27 +132,5 @@ describe('eventos de medición en la app', () => {
     );
     await screen.findByRole('dialog', { name: 'Copia el resumen' });
     expect(track).not.toHaveBeenCalledWith('summary_shared');
-  });
-
-  it('abrir un link compartido mide shared_link_opened, sin propiedades', async () => {
-    const token = await encodeSnapshot(
-      createSnapshot(debts(), '2026-11-24T15:00:00.000Z')
-    );
-    renderWithProviders(undefined, {
-      viewers: { 'snapshot:g1': { none: true as const } },
-      route: `/shared#${token}`,
-    });
-    await screen.findByRole('heading', { name: 'Casa de Marcelo' });
-    await waitFor(() =>
-      expect(track).toHaveBeenCalledWith('shared_link_opened')
-    );
-    expect(sentText()).not.toContain('Casa de Marcelo');
-    expect(sentText()).not.toContain(token);
-  });
-
-  it('un link roto no mide shared_link_opened', async () => {
-    renderWithProviders(undefined, { route: '/shared#v3.roto' });
-    await screen.findByText(/link/i);
-    expect(track).not.toHaveBeenCalledWith('shared_link_opened');
   });
 });

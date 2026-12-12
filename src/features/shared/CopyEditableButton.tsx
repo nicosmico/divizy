@@ -8,34 +8,31 @@ import {
   ResponsiveDialogFooter,
 } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
-import type { Snapshot } from '@/domain';
-import { useCopySnapshot } from '../data/copy-snapshot';
+import type { Group } from '@/domain';
+import { useCopySnapshot } from './copy-editable';
 
 /**
- * "Hacer una copia editable" in the view of a snapshot, saved or not (ADR
- * 0013). It asks first, because the copy is a separate group: nothing flows
- * between it and the snapshot in either direction.
+ * «Hacer una copia editable» (ADR 0013): a Shared group opened with its link
+ * para ver, or a damaged one, becomes a new group of your own. It asks first,
+ * because the copy is a separate group: nothing flows between them.
  */
-const SNAPSHOT_COPY_NOTICE =
-  'Se crea un grupo nuevo en tu teléfono con los gastos y pagos de esta captura. Es una copia aparte: lo que cambies no le llega a quien te compartió el link, y lo que cambie esa persona no aparece en tu copia.';
-
-export function CopySnapshotButton({
-  snapshot,
-  description = SNAPSHOT_COPY_NOTICE,
+export function CopyEditableButton({
+  group,
+  description,
 }: {
-  snapshot: Snapshot;
-  /** What the confirmation explains (the default speaks of a capture). */
-  description?: string;
+  group: Group;
+  /** What the confirmation explains. */
+  description: string;
 }) {
   const [open, setOpen] = useState(false);
   const { copy, isPending } = useCopySnapshot();
   const navigate = useNavigate();
 
   async function confirm() {
-    const group = await copy(snapshot);
-    if (!group) return;
+    const copied = await copy(group);
+    if (!copied) return;
     setOpen(false);
-    navigate(`/groups/${group.id}/expenses`);
+    navigate(`/groups/${copied.id}/expenses`);
     toast.success('Copia creada. Los cambios que hagas aquí son solo tuyos.');
   }
 

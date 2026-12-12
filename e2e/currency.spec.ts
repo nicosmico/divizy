@@ -1,11 +1,4 @@
-import {
-  expect,
-  test,
-  type Browser,
-  type BrowserContext,
-  type Page,
-  type TestInfo,
-} from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { openTab } from './navigation';
 import { skipViewerSheet } from './viewer';
@@ -25,22 +18,6 @@ async function stubShare(page: Page) {
         window.__shared = data;
       },
     });
-  });
-}
-
-/** A new browser context without any data, shaped like the project (desktop or phone). */
-async function freshContext(
-  browser: Browser,
-  testInfo: TestInfo
-): Promise<BrowserContext> {
-  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } =
-    testInfo.project.use;
-  return browser.newContext({
-    viewport,
-    userAgent,
-    deviceScaleFactor,
-    isMobile,
-    hasTouch,
   });
 }
 
@@ -73,10 +50,9 @@ async function createGroupIn(
   await expect(page).toHaveURL(/\/groups\/[^/]+\/expenses$/);
 }
 
-test('grupo en dólares: centavos, división por montos que cuadra, saldos exactos, link y moneda bloqueada', async ({
+test('grupo en dólares: centavos, división por montos que cuadra, saldos exactos, resumen y moneda bloqueada', async ({
   page,
-  browser,
-}, testInfo) => {
+}) => {
   await stubShare(page);
   await createGroupIn(
     page,
@@ -155,7 +131,7 @@ test('grupo en dólares: centavos, división por montos que cuadra, saldos exact
   await page.goBack();
   await expect(page).toHaveURL(/\/groups\/[^/]+\/balances$/);
 
-  // --- Share: the summary names the currency once and the link carries it.
+  // --- Share: the summary names the currency once.
   await page.evaluate(() => {
     window.__shared = undefined;
   });
@@ -168,26 +144,8 @@ test('grupo en dólares: centavos, división por montos que cuadra, saldos exact
     '*Viaje a Miami* · en dólares estadounidenses (USD)'
   );
   expect(text).toContain('US$20,00');
-  const link = /Ver el detalle: (\S+)$/.exec(text)?.[1] as string;
-  expect(link).toMatch(/\/shared#v3\./);
-
-  // --- Someone else with a brand new browser opens it: same currency, same numbers.
-  const context = await freshContext(browser, testInfo);
-  const other = await context.newPage();
-  await other.goto(link);
-  await skipViewerSheet(other);
-  await expect(
-    other.getByRole('heading', { name: 'Viaje a Miami', level: 1 })
-  ).toBeVisible();
-  await expect(other.getByText('US$30,01').first()).toBeVisible();
-  await expect(other.getByText('US$20,00').first()).toBeVisible();
-  await openTab(other, 'Saldos');
-  await expect(
-    other.getByRole('main').getByText('Pendiente: US$7,33 por saldar')
-  ).toBeVisible();
-  await expect(other.getByText('Debe US$7,33').first()).toBeVisible();
-  await expectNoHorizontalScroll(other);
-  await context.close();
+  // The capture links are gone (decision 246): the summary goes alone.
+  expect(text).not.toContain('http');
 });
 
 test('en una moneda sin decimales, escribir decimales dice qué hacer; en dólares, máximo 2', async ({

@@ -6,15 +6,12 @@ import {
   reloadAsNewSession,
 } from './install';
 import { sampleGroups, seedGroups } from './seed';
-import { snapshotPath } from './snapshot-link';
-import { skipViewerSheet } from './viewer';
 
 const CARD_TITLE = '¿Quieres Divizy como app en tu teléfono?';
 const IPHONE_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const ANDROID_CHROME =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
-const TAKEN = '2026-11-24T13:42:00.000Z';
 
 test.describe('Instalar como app (con el prompt del navegador)', () => {
   // Chrome on Android: the captured event makes it installable with one tap.
@@ -95,19 +92,6 @@ test.describe('Instalar como app (con el prompt del navegador)', () => {
       page.getByRole('button', { name: 'Instalar app' })
     ).toBeVisible();
     await expect(page.getByText(CARD_TITLE)).toHaveCount(0);
-  });
-
-  test('en una captura de solo lectura no hay ícono', async ({ page }) => {
-    await page.goto(snapshotPath(sampleGroups()[0], TAKEN));
-    await skipViewerSheet(page);
-    await emitInstallPrompt(page);
-    await expect(page.getByText('Supermercado')).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: 'Preguntas frecuentes' })
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Instalar app' })
-    ).toHaveCount(0);
   });
 
   test('/preguntas#instalar abre la pregunta y su botón llama a prompt()', async ({

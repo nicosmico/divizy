@@ -57,40 +57,6 @@ export const QUESTIONS: readonly Question[] = [
     ),
   },
   {
-    id: 'compartir',
-    question: '¿Quién puede ver un grupo que comparto?',
-    answer: (
-      <>
-        <p>
-          Solo quien tenga el link. Los datos del grupo van dentro del mismo
-          link, en una parte que el navegador nunca envía a nuestro servidor.
-        </p>
-        <p>
-          Es una foto del grupo en ese momento: quien lo abre puede mirarlo,
-          pero no editarlo. Si después cambias algo, comparte un link nuevo.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: 'editar-compartido',
-    question: '¿Puedo editar un grupo que me compartieron?',
-    answer: (
-      <>
-        <p>
-          Sí: abre el link y toca «Hacer una copia editable». Se crea un grupo
-          nuevo en tu teléfono con los gastos y pagos de esa captura, y ahí
-          puedes cambiar lo que quieras.
-        </p>
-        <p>
-          Es una copia aparte, sin sincronización: lo que cambies no le llega a
-          quien te compartió el link, y lo que cambie esa persona no aparece en
-          tu copia. Para ver sus cambios, pídele un link nuevo.
-        </p>
-      </>
-    ),
-  },
-  {
     id: 'costo',
     question: '¿Necesito cuenta? ¿Cuesta algo?',
     answer: <p>No y no. Divizy es gratis, sin cuentas y sin anuncios.</p>,
@@ -100,8 +66,8 @@ export const QUESTIONS: readonly Question[] = [
     question: '¿Puedo usarla en otro teléfono?',
     answer: (
       <p>
-        Tus grupos no se sincronizan entre dispositivos, porque se guardan solo
-        en el tuyo. Para que otros vean un grupo, compártelo con un link.
+        Tus grupos se guardan en tu teléfono y no se sincronizan entre
+        dispositivos.
       </p>
     ),
   },
@@ -222,6 +188,38 @@ const SHARED_DATA_ANSWER: Question = {
 /** Questions about Shared groups (ADR 0015). */
 export const SHARED_QUESTIONS: readonly Question[] = [
   {
+    id: 'compartir',
+    question: '¿Quién puede ver un grupo que comparto?',
+    answer: (
+      <>
+        <p>
+          Solo quien tenga uno de sus links. Para compartir un grupo, se guarda
+          en internet y queda con dos links.
+        </p>
+        <p>
+          Con el link para ver, se ve el grupo siempre al día, sin poder
+          cambiarlo. Con el link para editar, también se puede cambiar.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'editar-compartido',
+    question: '¿Puedo editar un grupo que me compartieron?',
+    answer: (
+      <>
+        <p>
+          Si te mandaron el link para editar, sí: todos ven los cambios al tiro.
+        </p>
+        <p>
+          Con el link para ver, puedes tocar «Hacer una copia editable». Se crea
+          un grupo aparte en tu teléfono: lo que cambies ahí no le llega al
+          grupo compartido.
+        </p>
+      </>
+    ),
+  },
+  {
     id: 'invitar-editar',
     question: '¿Cómo anotamos gastos entre varios en el mismo grupo?',
     answer: (
@@ -303,6 +301,7 @@ export function faqQuestions(shared: boolean): readonly Question[] {
   const list = QUESTIONS.map((q) =>
     q.id === 'datos' ? SHARED_DATA_ANSWER : q
   );
-  const at = list.findIndex((q) => q.id === 'editar-compartido') + 1;
+  // Right after what Divizy stores and measures.
+  const at = list.findIndex((q) => q.id === 'medicion') + 1;
   return [...list.slice(0, at), ...SHARED_QUESTIONS, ...list.slice(at)];
 }

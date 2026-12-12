@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { ViewerRepository } from './viewer-repository';
 
 const group = { kind: 'group', id: 'g1' } as const;
-const snapshot = { kind: 'snapshot', id: 'g1' } as const;
 
 /**
  * Behaviour every `ViewerRepository` must have. Call it from the test file of
@@ -50,17 +49,6 @@ export function describeViewerRepositoryContract(
         none: true,
       });
       expect(await repo.get({ kind: 'group', id: 'c' })).toBeNull();
-    });
-
-    it('un grupo propio y una captura con el mismo id no se pisan', async () => {
-      const repo = await factory();
-      await repo.set(group, { memberId: 'abc' });
-      await repo.set(snapshot, { memberId: 'm1' });
-      expect(await repo.get(group)).toEqual({ memberId: 'abc' });
-      expect(await repo.get(snapshot)).toEqual({ memberId: 'm1' });
-      await repo.clear(snapshot);
-      expect(await repo.get(group)).toEqual({ memberId: 'abc' });
-      expect(await repo.get(snapshot)).toBeNull();
     });
 
     it('olvidar una elección no toca las demás', async () => {

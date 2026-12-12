@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSnapshot, CURRENCY_CODES } from '@/domain';
+import { CURRENCY_CODES } from '@/domain';
 import { makeGroup } from '@/domain/test-utils/fixtures';
 import { CURRENT_VERSION } from './schema';
 import { parseDocument } from './migrations';
@@ -10,12 +10,8 @@ import { parseDocument } from './migrations';
  * open, as CLP, and groups in any currency round-trip through the document.
  */
 describe('moneda en el documento guardado', () => {
-  const doc = (groups: unknown[], snapshots: unknown[] = []) =>
-    JSON.stringify({ version: CURRENT_VERSION, groups, snapshots });
-
-  it('el documento sigue en la versión 4', () => {
-    expect(CURRENT_VERSION).toBe(4);
-  });
+  const doc = (groups: unknown[]) =>
+    JSON.stringify({ version: CURRENT_VERSION, groups });
 
   it.each(CURRENCY_CODES)(
     'un grupo en %s se guarda y se lee igual',
@@ -48,26 +44,5 @@ describe('moneda en el documento guardado', () => {
     const parsed = parseDocument(doc([group]));
     expect(parsed.ok && parsed.document.groups).toEqual([]);
     expect(parsed.ok && parsed.rejected).toHaveLength(1);
-  });
-
-  it('una captura guardada con moneda la conserva', () => {
-    const snapshot = createSnapshot(
-      makeGroup({ members: ['Ana', 'Beto'], currency: 'USD' }),
-      '2026-01-01T00:00:00.000Z'
-    );
-    const parsed = parseDocument(doc([], [snapshot]));
-    expect(parsed.ok && parsed.document.snapshots).toEqual([snapshot]);
-  });
-
-  it('una captura guardada antes de las monedas (sin currency) se lee como CLP', () => {
-    const snapshot = createSnapshot(
-      makeGroup({ members: ['Ana', 'Beto'] }),
-      '2026-01-01T00:00:00.000Z'
-    );
-    const { currency: _currency, ...old } = snapshot;
-    void _currency;
-    const parsed = parseDocument(doc([], [old]));
-    expect(parsed.ok && parsed.rejected).toEqual([]);
-    expect(parsed.ok && parsed.document.snapshots).toEqual([snapshot]);
   });
 });
