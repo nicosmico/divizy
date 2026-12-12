@@ -1,3 +1,3 @@
 export { FaqItem } from './FaqItem';
 export { FaqPage } from './FaqPage';
-export { QUESTIONS, type Question } from './questions';
+export { faqQuestions, QUESTIONS, type Question } from './questions';

@@ -19,6 +19,8 @@ export function routeTemplate(pathname: string): string {
     part === undefined ? '' : `/${allowed.has(part) ? part : '[other]'}`;
 
   if (first === 'preguntas' && segments.length === 1) return '/preguntas';
+  // A Shared group's link: the code lets anyone in, so it never leaves.
+  if (first === 'g') return '/g/[code]';
   if (first === 'groups') {
     if (second === 'new' && segments.length === 2) return '/groups/new';
     if (second === undefined) return '/groups';
@@ -64,19 +66,23 @@ export function sanitizeReferrer(referrer: string): string | undefined {
  * and hash, and a bare `#v3.…` link payload is hidden. Message and stack stay.
  */
 export function scrubText(text: string): string {
-  return text
-    .replace(/https?:\/\/[^\s"'<>)\]]+/g, (match) => {
-      try {
-        const { origin, pathname } = new URL(match);
-        const isRoute =
-          pathname === '/' ||
-          /^\/(groups|shared|preguntas)(\/|$)/.test(pathname);
-        return `${origin}${isRoute ? routeTemplate(pathname) : pathname}`;
-      } catch {
-        return match.split(/[?#]/)[0];
-      }
-    })
-    .replace(/#v\d+\.[A-Za-z0-9_-]+/g, '#[hash]');
+  return (
+    text
+      .replace(/https?:\/\/[^\s"'<>)\]]+/g, (match) => {
+        try {
+          const { origin, pathname } = new URL(match);
+          const isRoute =
+            pathname === '/' ||
+            /^\/(groups|shared|preguntas)(\/|$)/.test(pathname);
+          return `${origin}${isRoute ? routeTemplate(pathname) : pathname}`;
+        } catch {
+          return match.split(/[?#]/)[0];
+        }
+      })
+      .replace(/#v\d+\.[A-Za-z0-9_-]+/g, '#[hash]')
+      // Shared group link codes, in a path or a Firestore document name.
+      .replace(/(\/g\/|invites\/)[A-Za-z0-9_-]{16}/g, '$1[code]')
+  );
 }
 
 function scrubDeep(value: unknown, depth = 0): unknown {

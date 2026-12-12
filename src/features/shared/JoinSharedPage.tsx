@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SharedGroupError, type SharedGroupRef } from '@/data/shared';
 import { sharedKeys, useServices } from '@/features/groups/data';
+import { track } from '@/lib/analytics';
 
 export const LINK_EXPIRED_MESSAGE =
   'Este link ya no sirve. Pídele uno nuevo a alguien del grupo.';
@@ -36,6 +37,7 @@ export function JoinSharedPage() {
         const ref = await gateway.join(code);
         await sharedRefs.set(ref);
         await queryClient.invalidateQueries({ queryKey: sharedKeys.refs() });
+        track('shared_group_joined', { role: ref.role });
         if (!cancelled) setState({ status: 'joined', ref });
       } catch (error) {
         if (cancelled) return;

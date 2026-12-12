@@ -13,6 +13,7 @@ describe('routeTemplate', () => {
     ['/', '/'],
     ['', '/'],
     ['/groups/new', '/groups/new'],
+    ['/g/AbCdEfGh_-123456', '/g/[code]'],
     ['/groups/abc', '/groups/[id]'],
     ['/groups/abc_-X/expenses', '/groups/[id]/expenses'],
     ['/groups/abc_-X/balances', '/groups/[id]/balances'],
@@ -99,6 +100,12 @@ describe('scrubText', () => {
   it('oculta un payload de link suelto y deja el resto del mensaje', () => {
     expect(scrubText('No se pudo leer #v3.abc_-DEF123 (formato)')).toBe(
       'No se pudo leer #[hash] (formato)'
+    );
+    expect(
+      scrubText('Missing or insufficient permissions: invites/AbCdEfGh_-123456')
+    ).toBe('Missing or insufficient permissions: invites/[code]');
+    expect(scrubText('abrió /g/AbCdEfGh_-123456 sin red')).toBe(
+      'abrió /g/[code] sin red'
     );
     expect(scrubText('TypeError: x is undefined')).toBe(
       'TypeError: x is undefined'

@@ -5,6 +5,7 @@ import type {
   SharedGroupSnapshot,
 } from '@/data/shared';
 import type { GroupId } from '@/domain';
+import { track } from '@/lib/analytics';
 
 /** Why the server cannot be reached right now (spec, "Sin conexión"). */
 export type SharedOutage = 'offline' | 'quota';
@@ -100,7 +101,10 @@ export class SharedGroupStore {
         failed: failed ? [...s.failed, entity] : s.failed,
       }));
     write.then(
-      () => settle(false),
+      () => {
+        track('pending_expense_synced');
+        settle(false);
+      },
       () => settle(true)
     );
   }

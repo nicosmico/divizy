@@ -5,7 +5,8 @@ import { Link } from 'react-router';
 import { HelpLink } from '@/components/help-link';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { FaqItem, QUESTIONS } from '@/features/faq';
+import { FaqItem, faqQuestions } from '@/features/faq';
+import { sharedGroupsEnabled } from '@/lib/flags';
 import {
   buildExampleGroup,
   LazyExplanationPlayer,
@@ -18,6 +19,10 @@ const STRENGTHS = [
   { icon: UserRoundX, text: 'Sin cuentas ni registro' },
   { icon: Smartphone, text: 'Tus grupos se quedan en tu teléfono' },
 ] as const;
+
+/** With Shared groups the promise names its exception (ADR 0015). */
+const SHARED_STORAGE_TEXT =
+  'Tus grupos se quedan en tu teléfono, salvo los que invitas a editar';
 
 const WELCOME_QUESTIONS = ['datos', 'compartir', 'costo'];
 
@@ -82,7 +87,9 @@ export function Welcome() {
                     aria-hidden='true'
                     className='size-4 shrink-0 text-muted-foreground'
                   />
-                  {text}
+                  {Icon === Smartphone && sharedGroupsEnabled()
+                    ? SHARED_STORAGE_TEXT
+                    : text}
                 </li>
               ))}
             </ul>
@@ -120,11 +127,11 @@ export function Welcome() {
       </section>
       <section className='grid gap-2'>
         <h2 className='text-lg font-bold'>Preguntas frecuentes</h2>
-        {QUESTIONS.filter((q) => WELCOME_QUESTIONS.includes(q.id)).map(
-          (item) => (
+        {faqQuestions(sharedGroupsEnabled())
+          .filter((q) => WELCOME_QUESTIONS.includes(q.id))
+          .map((item) => (
             <FaqItem key={item.id} item={item} />
-          )
-        )}
+          ))}
         <HelpLink to='/preguntas'>Ver todas las preguntas</HelpLink>
       </section>
     </div>

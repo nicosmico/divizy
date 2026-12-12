@@ -196,11 +196,83 @@ export const QUESTIONS: readonly Question[] = [
   },
 ];
 
-/**
- * Questions about Shared groups (ADR 0015). Shown only while
- * `VITE_SHARED_GROUPS` is on; the launch (#47) folds them into `QUESTIONS`.
- */
+/** `/preguntas#datos` once Shared groups exist: the exception is said up front. */
+const SHARED_DATA_ANSWER: Question = {
+  id: 'datos',
+  question: '¿Dónde se guardan mis datos?',
+  answer: (
+    <>
+      <p>
+        En este teléfono o computador, en tu navegador. Divizy no tiene cuentas.
+      </p>
+      <p>
+        La excepción son los grupos que invitas a editar: esos se guardan en
+        internet (en Firebase, de Google) para que todos los del grupo los vean
+        al día. Solo entra quien tiene uno de sus links.
+      </p>
+      <p>
+        Si borras los datos del navegador, tus grupos locales se borran. Lo
+        único que sale de tu dispositivo, aparte de los grupos compartidos, es
+        una medición anónima de uso, sin nombres ni montos.
+      </p>
+    </>
+  ),
+};
+
+/** Questions about Shared groups (ADR 0015). */
 export const SHARED_QUESTIONS: readonly Question[] = [
+  {
+    id: 'invitar-editar',
+    question: '¿Cómo anotamos gastos entre varios en el mismo grupo?',
+    answer: (
+      <>
+        <p>
+          En el grupo, toca «Invitar a editar». El grupo pasa a guardarse en
+          internet y te damos dos links: uno para editar y uno para ver.
+        </p>
+        <p>
+          Quien abre el link para editar puede agregar y cambiar gastos, pagos y
+          miembros, y todos ven los cambios al tiro. Con el link para ver, el
+          grupo se ve siempre al día pero no se puede cambiar. Nadie necesita
+          cuenta.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'links-compartido',
+    question: '¿Qué hago si un link llegó a quien no debía?',
+    answer: (
+      <>
+        <p>
+          En el grupo, abre «Compartir links» y toca «Cambiar link». El link de
+          antes deja de servir para entrar; quienes ya estaban en el grupo
+          siguen igual.
+        </p>
+        <p>
+          El «Historial de cambios» muestra quién hizo qué, según el nombre que
+          eligió cada teléfono en «¿Quién eres?».
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'sin-conexion',
+    question: '¿Puedo anotar gastos sin señal?',
+    answer: (
+      <>
+        <p>
+          Sí: en un grupo compartido puedes agregar gastos sin conexión. Se ven
+          con un reloj hasta que vuelve la señal y se suben solos.
+        </p>
+        <p>
+          Editar, eliminar o cambiar miembros necesita conexión, para que nunca
+          se pise el cambio de otra persona. Si dos editan el mismo gasto a la
+          vez, gana el primero que guarda y al otro se le avisa.
+        </p>
+      </>
+    ),
+  },
   {
     id: 'compartido-borrado',
     question: '¿Un grupo compartido se borra alguna vez?',
@@ -220,3 +292,17 @@ export const SHARED_QUESTIONS: readonly Question[] = [
     ),
   },
 ];
+
+/**
+ * The questions to show. With Shared groups on (`VITE_SHARED_GROUPS`),
+ * «¿Dónde se guardan mis datos?» names the exception and the Shared group
+ * questions follow «¿Puedo editar un grupo que me compartieron?».
+ */
+export function faqQuestions(shared: boolean): readonly Question[] {
+  if (!shared) return QUESTIONS;
+  const list = QUESTIONS.map((q) =>
+    q.id === 'datos' ? SHARED_DATA_ANSWER : q
+  );
+  const at = list.findIndex((q) => q.id === 'editar-compartido') + 1;
+  return [...list.slice(0, at), ...SHARED_QUESTIONS, ...list.slice(at)];
+}
