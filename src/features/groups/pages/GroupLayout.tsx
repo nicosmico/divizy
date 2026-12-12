@@ -2,6 +2,7 @@ import {
   EllipsisVertical,
   History,
   Link2,
+  LogOut,
   Pencil,
   Trash2,
   UserPlus,
@@ -29,6 +30,7 @@ import { createSnapshot } from '@/domain';
 import { InviteToEditDialog } from '@/features/shared/InviteToEditDialog';
 import { SharedLinksDialog } from '@/features/shared/SharedLinksDialog';
 import { HistoryDialog } from '@/features/shared/HistoryDialog';
+import { LeaveGroupDialog } from '@/features/shared/LeaveGroupDialog';
 import { SharedStatusNotices } from '@/features/shared/SharedStatusNotices';
 import { sharedGroupsEnabled } from '@/lib/flags';
 import { DeleteGroupDialog } from '../components/DeleteGroupDialog';
@@ -86,6 +88,7 @@ export function GroupLayout() {
   const [inviting, setInviting] = useState(false);
   const [showingLinks, setShowingLinks] = useState(false);
   const [showingHistory, setShowingHistory] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   if (isPending) {
     return (
@@ -130,7 +133,7 @@ export function GroupLayout() {
                     />
                   )}
                 </div>
-                {!viewOnly && (
+                {(!viewOnly || ref) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
@@ -143,12 +146,14 @@ export function GroupLayout() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align='end'>
-                      <DropdownMenuItem
-                        disabled={offline}
-                        onSelect={() => setRenaming(true)}
-                      >
-                        <Pencil /> Editar grupo
-                      </DropdownMenuItem>
+                      {!viewOnly && (
+                        <DropdownMenuItem
+                          disabled={offline}
+                          onSelect={() => setRenaming(true)}
+                        >
+                          <Pencil /> Editar grupo
+                        </DropdownMenuItem>
+                      )}
                       {canInvite && (
                         <DropdownMenuItem onSelect={() => setInviting(true)}>
                           <UserPlus /> Invitar a editar
@@ -173,6 +178,15 @@ export function GroupLayout() {
                         <p className='px-2 py-1.5 text-xs text-muted-foreground'>
                           {NEEDS_CONNECTION_MESSAGE}
                         </p>
+                      )}
+                      {ref && (
+                        <DropdownMenuItem
+                          variant='destructive'
+                          disabled={offline}
+                          onSelect={() => setLeaving(true)}
+                        >
+                          <LogOut /> Salir del grupo
+                        </DropdownMenuItem>
                       )}
                       {!ref && (
                         <DropdownMenuItem
@@ -256,6 +270,13 @@ export function GroupLayout() {
                   group={group}
                   open={showingHistory}
                   onOpenChange={setShowingHistory}
+                />
+              )}
+              {ref && (
+                <LeaveGroupDialog
+                  group={group}
+                  open={leaving}
+                  onOpenChange={setLeaving}
                 />
               )}
               <ViewerSheet />

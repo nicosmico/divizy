@@ -5,14 +5,16 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
+import { toast } from 'sonner';
 
 import {
   CHANGES_PAGE_SIZE,
   type SharedChange,
   type SharedGroupLinks,
   type SharedGroupRef,
+  type SharedRole,
 } from '@/data/shared';
-import type { GroupId } from '@/domain';
+import { linksRotatedChange, type GroupId } from '@/domain';
 import { groupKeys } from './query-keys';
 import { useServices } from './services';
 import {
@@ -189,4 +191,77 @@ export function useSharedChanges(groupId: GroupId, enabled = true) {
     enabled,
     retry: false,
   });
+}
+
+const NEEDS_CONNECTION = 'Necesitas conexión para hacer esto.';
+
+/**
+ * «Cambiar link para editar / para ver»: the old code stops letting anyone
+ * in; whoever is already in stays. Recorded in the History of changes.
+ * Resolves `false` after an error toast.
+ */
+export function useRotateLink(groupId: GroupId) {
+  const { sharedGateway, viewers, now } = useServices();
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (role: SharedRole): Promise<boolean> => {
+      try {
+        const choice = await viewers
+          .get({ kind: 'group', id: groupId })
+          .catch(() => null);
+        const links = await (
+          await sharedGateway()
+        ).rotateLink(groupId, role, {
+          at: now(),
+          viewerMemberId:
+            choice && 'memberId' in choice ? choice.memberId : null,
+          ...linksRotatedChange(role),
+        });
+        queryClient.setQueryData(sharedKeys.links(groupId), links);
+        void queryClient.invalidateQueries({
+          queryKey: sharedKeys.changes(groupId),
+        });
+        return true;
+      } catch {
+        toast.error(NEEDS_CONNECTION);
+        return false;
+      }
+    },
+  });
+  return {
+    rotate: (role: SharedRole) => mutation.mutateAsync(role),
+    isPending: mutation.isPending,
+  };
+}
+
+/**
+ * «Salir del grupo» (Leave group): deletes this phone's member doc and its
+ * reference. The group stays as it is for everyone else. Resolves `false`
+ * after an error toast.
+ */
+export function useLeaveShared(groupId: GroupId) {
+  const { sharedGateway, sharedRefs } = useServices();
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async (onLeft: () => void): Promise<boolean> => {
+      try {
+        await (await sharedGateway()).leave(groupId);
+      } catch {
+        toast.error(NEEDS_CONNECTION);
+        return false;
+      }
+      // Off the group's screen before its reference goes (no "not found").
+      onLeft();
+      await sharedRefs.remove(groupId).catch(() => undefined);
+      queryClient.removeQueries({ queryKey: sharedKeys.links(groupId) });
+      queryClient.removeQueries({ queryKey: sharedKeys.changes(groupId) });
+      await queryClient.invalidateQueries({ queryKey: sharedKeys.refs() });
+      return true;
+    },
+  });
+  return {
+    /** `onLeft` runs once the server let go, before the reference is removed. */
+    leave: (onLeft: () => void) => mutation.mutateAsync(onLeft),
+    isPending: mutation.isPending,
+  };
 }

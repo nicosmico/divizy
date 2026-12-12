@@ -30,7 +30,11 @@ export function SharedLinksDialog({
       }
     >
       <div className='grid grid-cols-[minmax(0,1fr)] gap-4'>
-        <SharedLinks groupName={group.name} links={links} />
+        <SharedLinks
+          groupName={group.name}
+          links={links}
+          rotateFor={links ? group.id : undefined}
+        />
         <ResponsiveDialogFooter>
           <Button onClick={() => onOpenChange(false)}>Listo</Button>
         </ResponsiveDialogFooter>

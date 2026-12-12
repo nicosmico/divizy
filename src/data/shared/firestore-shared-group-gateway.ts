@@ -367,7 +367,11 @@ export class FirestoreSharedGroupGateway implements SharedGroupGateway {
     });
   }
 
-  rotateLink(groupId: GroupId, role: SharedRole): Promise<SharedGroupLinks> {
+  rotateLink(
+    groupId: GroupId,
+    role: SharedRole,
+    change?: NewSharedChange
+  ): Promise<SharedGroupLinks> {
     return mapped(async () => {
       const current = await this.getLinks(groupId);
       const key = role === 'edit' ? 'editCode' : 'viewCode';
@@ -384,6 +388,13 @@ export class FirestoreSharedGroupGateway implements SharedGroupGateway {
       batch.update(doc(this.db, 'groups', groupId, 'private', 'links'), {
         [key]: code,
       });
+      if (change) {
+        batch.set(doc(collection(this.db, 'groups', groupId, 'changes')), {
+          ...change,
+          at: toTimestamp(change.at),
+          expireAt: expireAt(),
+        });
+      }
       await batch.commit();
       return { ...current, [key]: code };
     });

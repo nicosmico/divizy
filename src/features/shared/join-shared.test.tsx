@@ -93,9 +93,6 @@ describe('Solo lectura con el link para ver', () => {
       within(tabs).queryByRole('link', { name: 'Miembros' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Opciones del grupo' })
-    ).not.toBeInTheDocument();
-    expect(
       screen.queryByRole('link', { name: /Agregar gasto/ })
     ).not.toBeInTheDocument();
     expect(

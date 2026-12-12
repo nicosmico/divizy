@@ -114,7 +114,7 @@ describe('Datos inválidos en un grupo compartido', () => {
     backend.groups.get('g1')!.doc.name = '';
     const phone = backend.phone('me');
     const ref = await phone.join(links.editCode);
-    renderWithProviders(undefined, {
+    const { user } = renderWithProviders(undefined, {
       route: '/groups/g1/expenses',
       sharedGateway: phone,
       sharedRefRepository: new InMemorySharedGroupRefRepository([ref]),
@@ -126,10 +126,15 @@ describe('Datos inválidos en un grupo compartido', () => {
     ).toBeVisible();
     expect(screen.getByText(/Este grupo tiene datos dañados/)).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Opciones del grupo' })
-    ).toBeNull();
-    expect(
       screen.getByRole('button', { name: /Hacer una copia editable/ })
     ).toBeVisible();
+    // The menu only offers what does not edit.
+    await user.click(
+      screen.getByRole('button', { name: 'Opciones del grupo' })
+    );
+    expect(
+      await screen.findByRole('menuitem', { name: /Salir del grupo/ })
+    ).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /Editar grupo/ })).toBeNull();
   });
 });
