@@ -12,7 +12,10 @@
   "hosting": {
     "public": "dist",
     "ignore": ["firebase.json", "**/.*"],
-    "rewrites": [{ "regex": "^[^.]*$", "destination": "/index.html" }],
+    "rewrites": [
+      { "source": "/preguntas", "destination": "/preguntas.html" },
+      { "regex": "^[^.]*$", "destination": "/app.html" }
+    ],
     "headers": [
       {
         "source": "**",

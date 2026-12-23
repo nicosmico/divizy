@@ -8,8 +8,6 @@ import { FaqItem } from './FaqItem';
 import { sharedGroupsEnabled } from '@/lib/flags';
 import { faqQuestions } from './questions';
 
-const TITLE = 'Preguntas frecuentes · Divizy';
-
 /** `/preguntas`: the questions people ask before trusting Divizy. */
 export function FaqPage() {
   const { hash, key } = useLocation();
@@ -17,14 +15,6 @@ export function FaqPage() {
   // Opened from another screen of the app: "Volver" goes back there (with its
   // scroll and, for a shared link, its data). Opened directly: to the start.
   const cameFromApp = key !== 'default';
-
-  useEffect(() => {
-    const previous = document.title;
-    document.title = TITLE;
-    return () => {
-      document.title = previous;
-    };
-  }, []);
 
   // `/preguntas#datos` opens that question and brings it into view.
   useEffect(() => {

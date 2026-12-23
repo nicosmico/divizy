@@ -1,0 +1,5 @@
+# Los grupos llevan "noindex" en su HTML; bloquearlos aquí impediría leerlo.
+User-agent: *
+Allow: /
+
+Sitemap: https://divizy.web.app/sitemap.xml

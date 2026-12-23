@@ -10,14 +10,15 @@ Divizy es un MVP para dividir gastos de un grupo, solo en CLP y guardado en el n
 
 ## Fases
 
-| Fase | Objetivo                                                                                                         | Estado      |
-| ---- | ---------------------------------------------------------------------------------------------------------------- | ----------- |
-| 0    | Fundaciones: dependencias al día, build/lint/format en verde, Vitest, CI                                         | Completada  |
-| 1    | Dominio y persistencia: lógica pura con tests (incluye property-based), repositorio, migración de datos antiguos | Completada  |
-| 2    | Nueva UI sobre shadcn/ui: grupos, gastos, saldos, pagos, miembros; tests de componentes y E2E                    | Completada  |
-| 3    | Pulido de experiencia: deshacer, estados vacíos, accesibilidad, compartir resumen, PWA                           | Completada  |
-| 4    | Consolidar la app local: tema y modo oscuro, compartir por link, calidad continua, divisiones, monedas, búsqueda | Completada  |
-| 5    | Grupos compartidos sin registro con Firebase (plan gratis), dos links e historial de cambios (ADR 0015)          | Planificada |
+| Fase | Objetivo                                                                                                            | Estado                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| 0    | Fundaciones: dependencias al día, build/lint/format en verde, Vitest, CI                                            | Completada                    |
+| 1    | Dominio y persistencia: lógica pura con tests (incluye property-based), repositorio, migración de datos antiguos    | Completada                    |
+| 2    | Nueva UI sobre shadcn/ui: grupos, gastos, saldos, pagos, miembros; tests de componentes y E2E                       | Completada                    |
+| 3    | Pulido de experiencia: deshacer, estados vacíos, accesibilidad, compartir resumen, PWA                              | Completada                    |
+| 4    | Consolidar la app local: tema y modo oscuro, compartir por link, calidad continua, divisiones, monedas, búsqueda    | Completada                    |
+| 5    | Grupos compartidos sin registro con Firebase (plan gratis), dos links e historial de cambios (ADR 0015)             | En producción, con pendientes |
+| 6    | Indexación en buscadores: metadatos por página, sitemap, vista previa de los links y grupos fuera de los buscadores | En curso                      |
 
 ### Fase 0 · Fundaciones
 
@@ -481,6 +482,19 @@ _Lo que sigue es el registro de lo que se había pensado antes de la decisión 2
 246. **Sin links de captura** → Decisión del dueño del producto: el link de solo lectura del grupo compartido reemplaza a la captura. ADR [0016](./adr/0016-sin-links-de-captura.md), que reemplaza la ADR 0006. Se borran `/shared`, «Compartidos conmigo», guardar capturas, el codec del link y `SnapshotRepository`; el documento sube a v5 (la migración borra `snapshots`). «Compartir resumen» siempre usa un link del grupo compartido (un grupo propio se sube antes, también para «Solo ver»); con el flag apagado, el resumen va sin link. Salen de PostHog `share_link_created` y `shared_link_opened`. Preguntas frecuentes: «compartir» y «editar-compartido» pasan a hablar de los links del grupo y solo aparecen con el flag. **Por qué:** dos tipos de link de solo lectura, uno que se queda viejo, confundían; no había casos reales que cuidar.
 247. **Grupos compartidos en producción** → Decisión del dueño del producto, tras probar la preview con dos teléfonos. El build de CI (el que se publica) usa `VITE_SHARED_GROUPS=true` siempre; el build de los E2E sigue sin el flag. La Fase 5 queda completada. Pendiente fuera del código: el secreto `FIREBASE_CLEANUP_SERVICE_ACCOUNT` para la limpieza mensual (#46). **Por qué:** la preview funcionó en teléfonos reales y el flag sigue disponible para apagarlo con un PR si algo falla.
 248. **App Check con reCAPTCHA Enterprise** → Decisión del dueño del producto. Clave de reCAPTCHA (Fraud Defense) en el proyecto de Google Cloud `divizy`, con los dominios `divizy.web.app` y `divizy.firebaseapp.com`, registrada en App Check para la app web (TTL del token: 1 hora). La app la inicia con `ReCaptchaEnterpriseProvider` solo en esos dos dominios (`shouldUseAppCheck`): las previews de PR y localhost quedan sin App Check. La obligatoriedad en Firestore se enciende después de ver en las métricas de App Check que las solicitudes llegan verificadas. **Por qué:** reCAPTCHA clásico (v3 con clave secreta) está obsoleto en la consola; Enterprise solo pide la clave del sitio, que es pública, y tiene 10.000 evaluaciones gratis al mes.
+
+**Pendiente para cerrar la fase** (se hace en las consolas, con el computador del dueño): exigir App Check en Firestore cuando sus métricas muestren solicitudes verificadas (decisión 248) y crear el secreto `FIREBASE_CLEANUP_SERVICE_ACCOUNT` para la limpieza mensual (decisión 247).
+
+### Fase 6 · Indexación en buscadores
+
+**Estado: en curso.** El código está listo (decisión 249); falta la parte que se hace en Google Search Console.
+
+- ✅ Título, descripción y URL canónica propios en `/` y `/preguntas`; `robots.txt` y `sitemap.xml`.
+- ✅ Vista previa (Open Graph) al compartir cualquier link de Divizy.
+- ✅ Los grupos y los links compartidos llevan `noindex`.
+- ⏳ Verificar `divizy.web.app` en Google Search Console y enviar el sitemap (necesita la cuenta de Google del dueño).
+
+249. **Solo se indexan la bienvenida y las Preguntas frecuentes** → Decisión del dueño del producto (la fase); el diseño es de implementación. `src/lib/page-meta.ts` define las páginas indexables y el build escribe un HTML por cada una (`index.html`, `preguntas.html`), que solo difieren en el `<head>`, más `app.html` para todas las demás rutas, con `noindex` y sin URL canónica ni `og:url`. `firebase.json` elige el archivo. `robots.txt` no bloquea nada: si bloqueara `/g/`, el buscador no podría leer el `noindex`. La vista previa de un link a un grupo es la genérica de Divizy, nunca el nombre del grupo. **Por qué:** un link compartido da acceso al grupo, así que no puede aparecer en un buscador; y las vistas previas de WhatsApp y otros no ejecutan JavaScript, así que las etiquetas tienen que venir en el HTML. **Sin prerender del contenido:** Google ejecuta JavaScript y dos páginas no justifican renderizar en el build; se revisará si Search Console muestra problemas.
 
 ### Descartado
 
