@@ -5,7 +5,7 @@ test('crear grupo, administrar miembros, persistir tras recargar y eliminar el g
   page,
 }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('Divizy');
+  await expect(page).toHaveTitle(/^Divizy: divide gastos en grupo/);
   await expect(
     page.getByRole('heading', { name: 'Divide gastos sin enredos' })
   ).toBeVisible();

@@ -118,6 +118,10 @@ Los saldos y transferencias **no se persisten**: siempre se derivan de gastos y 
 - **Versión:** `scripts/app-version.mjs` calcula `AAAA.MM.DD.N` en el build (decisión 232); se lee desde `src/lib/app-version.ts` y se muestra en las Preguntas frecuentes y en las pantallas de error.
 - iOS: `apple-touch-icon` y los meta `apple-mobile-web-app-*` están en `index.html`.
 
+## Buscadores y vista previa de links
+
+`src/lib/page-meta.ts` es la única fuente de los títulos, las descripciones y las páginas indexables (decisión 249). El plugin `pageMeta` de `vite.config.ts` escribe con eso `index.html` (`/`), `preguntas.html` (`/preguntas`) y `app.html` (todo lo demás, con `noindex`); `useDocumentTitle` cambia el título al navegar. Para sumar una página indexable: agrégala a `INDEXABLE_PAGES`, a `public/sitemap.xml` y a los `rewrites` de `firebase.json` (un test revisa que coincidan). La imagen de la vista previa se regenera con `node scripts/generate-og-image.mjs`.
+
 ## Si algún día hubiera backend
 
 La Fase 5 (backend) está descartada (decisión 234 de `docs/PLAN.md`); esto queda como nota de diseño. Implementar `HttpGroupRepository` con el mismo puerto, pasar los tests de contrato y cambiarlo en el provider. Probablemente convenga mover las operaciones del dominio al servidor también; como son funciones puras, se pueden reutilizar tal cual.

@@ -2,9 +2,45 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react-swc';
 import { fileURLToPath } from 'node:url';
 import { VitePWA } from 'vite-plugin-pwa';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 import { getAppVersion } from './scripts/app-version.mjs';
+import {
+  APP_SHELL_FILE,
+  headTags,
+  INDEXABLE_PAGES,
+  renderHtml,
+} from './src/lib/page-meta.ts';
+
+/**
+ * Writes one HTML per indexable page plus the `noindex` shell of every other
+ * route. They only differ in their `<head>`; `firebase.json` picks the file.
+ */
+function pageMeta(): Plugin {
+  const [home, ...others] = INDEXABLE_PAGES;
+  return {
+    name: 'divizy-page-meta',
+    enforce: 'post',
+    transformIndexHtml: (html) => renderHtml(html, home),
+    generateBundle(_options, bundle) {
+      const index = bundle[home.file];
+      const homeTags = headTags(home);
+      if (index?.type !== 'asset' || !String(index.source).includes(homeTags)) {
+        this.error('index.html was not built with its page meta');
+      }
+      const html = String(index.source);
+      const emit = (fileName: string, tags: string) =>
+        this.emitFile({
+          type: 'asset',
+          fileName,
+          source: html.replace(homeTags, () => tags),
+        });
+      for (const page of others) emit(page.file, headTags(page));
+      emit(APP_SHELL_FILE, headTags());
+    },
+  };
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -12,6 +48,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    pageMeta(),
     VitePWA({
       // 'prompt': a new version never reloads the page by itself (it could
       // discard a half-filled expense); the app shows a toast with a button.
@@ -47,6 +84,12 @@ export default defineConfig({
         // App shell: every built asset (all route chunks, CSS, icons), so the
         // app opens and works offline. Data lives in localStorage anyway.
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // Only for crawlers and link previews: offline, index.html is enough.
+        globIgnores: [
+          'og-image.png',
+          APP_SHELL_FILE,
+          ...INDEXABLE_PAGES.slice(1).map((page) => page.file),
+        ],
         // Any navigation (deep links such as /groups/abc/expenses) gets the shell.
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

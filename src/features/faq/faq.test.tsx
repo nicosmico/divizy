@@ -131,13 +131,15 @@ describe('Preguntas frecuentes', () => {
   });
 
   it('pone el título del documento mientras está abierta', async () => {
-    const { unmount } = renderWithProviders(undefined, {
-      route: '/preguntas',
-    });
+    const { user } = renderWithProviders(undefined, { route: '/preguntas' });
     await screen.findByRole('heading', { name: 'Preguntas frecuentes' });
     expect(document.title).toBe('Preguntas frecuentes · Divizy');
-    unmount();
-    expect(document.title).not.toBe('Preguntas frecuentes · Divizy');
+    await user.click(screen.getByRole('link', { name: 'Volver' }));
+    await waitFor(() =>
+      expect(document.title).toBe(
+        'Divizy: divide gastos en grupo, gratis y sin registro'
+      )
+    );
   });
 });
 

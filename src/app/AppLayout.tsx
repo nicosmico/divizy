@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { InstallHeaderButton } from '@/features/install';
 import { MAIN_ID } from '@/lib/focus';
+import { useDocumentTitle } from './use-document-title';
 
 export function AppHeader() {
   return (
@@ -34,6 +35,7 @@ export function AppHeader() {
 
 /** Header plus a centered `max-w-lg` column, mobile first. */
 export function AppLayout() {
+  useDocumentTitle();
   return (
     <>
       <a
